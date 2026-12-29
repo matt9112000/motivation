@@ -98,9 +98,42 @@ body[data-blocked=yes] #stage{cursor:not-allowed}
 dialog{border:0;border-radius:20px;width:min(425px,93vw);max-height:90dvh;padding:28px;color:inherit;box-shadow:0 18px 70px #0001;overflow:auto}
 dialog::backdrop{background:#181d2957;backdrop-filter:blur(5px)}
 dialog h2{margin:0 0 18px;font-size:24px}
-#closeOut{position:absolute;right:13px;top:13px;font-size:25px;width:44px;height:44px}
-#spec{white-space:pre-line;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.95;margin:10px 0 22px}
-.exports button{flex:1;padding:0 8px}
+#output{--gutter:clamp(14px,4vw,22px);width:min(456px,94vw);max-height:92dvh;padding:0 var(--gutter) 6px;overscroll-behavior:contain;scrollbar-width:thin;background:white;box-shadow:0 16px 80px #15172b1c}
+#output svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#outTitle{font-size:20px;font-weight:650;line-height:1.3;padding:21px 4px 17px;margin:0}
+#closeOut{position:absolute;right:calc(var(--gutter) - 6px);top:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+#showAssembly{width:100%;display:block;background:#f3f4f6;border-radius:14px;overflow:hidden}
+#outModel{display:block;width:100%;height:auto;max-height:32dvh;object-fit:contain;margin-top:7px}
+#showAssembly span{display:flex;align-items:center;gap:7px;font-size:13px;line-height:1;font-weight:600;padding:8px 15px 13px}
+#showAssembly svg{width:18px;height:18px}
+#showAssembly svg:last-child{margin-left:auto}
+.exports{margin:7px 0 0}
+.exports button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;padding:12px 4px;font-size:16px;line-height:1.4;font-weight:600}
+.exports small{display:flex;align-items:center;gap:9px;margin-top:3px;font-size:12px;font-weight:550;color:var(--soft)}
+.exports b{font-weight:450;line-height:1.15;border-left:1px solid #b8bbc0;padding-left:9px;letter-spacing:.015em}
+#output .exports svg{box-sizing:content-box;flex:none;padding:10px;background:var(--ink);color:white;border-radius:50%}
+#output .exports :disabled{opacity:1;color:var(--soft)}
+#output .exports :disabled svg{background:#e9eaee;color:#8c8e96}
+#orderHint{font-size:13px;line-height:1.5;color:#922910;margin:0 4px 12px}
+#orderHint:empty{display:none}
+#outDetails{padding:0 4px;margin-top:6px}
+#outDetails summary{display:flex;align-items:center;justify-content:space-between;height:48px;list-style:none;color:var(--soft);font-size:13px}
+#outDetails summary::-webkit-details-marker{display:none}
+#outDetails summary svg{width:18px;height:18px;margin-right:11px}
+#outDetails[open] summary svg{transform:rotate(45deg)}
+#spec{white-space:pre-line;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.9;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#outDetails p{font-size:13px;margin:12px 0;line-height:1.65}
+@media(hover:hover){
+ #showAssembly:hover,#closeOut:hover{background:#ecedf0}
+ #outDetails summary:hover{color:var(--ink)}
+ #output .exports button:enabled:hover svg{background:var(--blue)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #output[open]{animation:openPrint .24s cubic-bezier(.22,.68,.2,1)}
+ #output .exports svg,#outDetails summary svg{transition:transform .18s,background .18s}
+ #output .exports button:active:enabled svg{transform:scale(.9)}
+ @keyframes openPrint{from{opacity:0;transform:translateY(9px)}}
+}
 dialog p{font-size:14px;line-height:1.65;color:var(--soft);margin:16px 0}details{border-top:1px solid var(--rule);padding-top:14px;font-size:14px}
 summary{cursor:pointer}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
@@ -111,9 +144,6 @@ body[data-ready] #preview{display:none}
 #preview p{font-size:14px;max-width:34em;padding:0 15px}
 
 #construction[open] ~ *{pointer-events:none}
-#showAssembly{color:var(--blue);font-size:14px;padding:6px 0 15px}
-#spec{margin-bottom:4px}
-dialog .printNote{font-size:12px;margin:12px 0}
 #editAgain,#score,#gameExport,#replayShot{position:fixed;z-index:4;font-size:13px;top:max(2.5vh,14px,env(safe-area-inset-top));min-height:38px;animation:inGame .45s .2s both}
 #editAgain{left:4vw}#gameExport{right:4vw}
 #score{font:600 16px/38px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.12em;left:50%;transform:translateX(-50%);font-variant-numeric:tabular-nums}
@@ -130,6 +160,35 @@ body[data-view=game] #stage{cursor:crosshair}
 /* The opening has one shot. Editing and scoring belong to the finished court. */
 body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,#score,#gameExport){display:none}
 #openingBack{position:fixed;top:max(2.5vh,14px,env(safe-area-inset-top));left:4vw;min-height:38px;z-index:4;font-size:13px}
+
+/* One shot, two ways to keep it. The surrounding stage stays tappable. */
+body:not([data-view=result]) #result,body:is([data-view=result],[data-view=celebrate]) .studio,body[data-view=celebrate] #back{display:none}
+body:is([data-view=result],[data-view=celebrate]) #stage{cursor:pointer}
+#result{position:fixed;bottom:max(6dvh,calc(12px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#result h2{font-size:clamp(18px,2.5vh,24px);font-weight:600;margin:0 0 17px;line-height:1.2;letter-spacing:.02em}
+#result>div,#result button{display:flex;align-items:center;justify-content:center;gap:8px}
+#result button{pointer-events:auto;padding:0 20px;font-weight:600;border-radius:27px;height:47px;font-size:14px}
+#result svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#editShot{background:#ececef}
+#useShot svg{width:19px;height:19px}
+#cutHint{font-size:12px;color:var(--soft);line-height:1.2;margin-bottom:4px}
+#shuffle{touch-action:none;cursor:grab;display:flex;height:50px;align-items:center;gap:11px;font-size:15px;font-weight:600;padding:0 17px 0 12px;background:#fff;border:1px solid #dadbdf;border-radius:30px;box-shadow:0 3px 8px #15162006}
+#shuffle svg{height:16px;width:16px}
+#shuffle .lever{display:block;position:relative;width:15px;height:29px;border-radius:18px;background:#e4e5e8;box-shadow:inset 0 1px 3px #1112}
+#shuffle .lever i{display:block;position:absolute;left:-1px;top:-3px;transform:translateY(var(--pull,0));height:17px;width:17px;border-radius:50%;background:radial-gradient(circle at 34% 20%,#fff 0%,#dadee2 15%,#979ba0 45%,#2e2d32 53%,#36383c 63%,#c8c9cb 88%,#242528);box-shadow:0 1px 3px #15162030}
+#shuffle[data-pulling=yes]{cursor:grabbing;color:var(--blue)}
+@media(hover:hover){#shuffle:hover,#editShot:hover{color:var(--blue)}}
+@media(prefers-reduced-motion:no-preference){
+ #result{animation:settlePrompt .32s .18s both}
+ @keyframes settlePrompt{from{opacity:0;translate:0 12px}}
+}
+@media(max-height:600px){
+ #result{bottom:max(3dvh,env(safe-area-inset-bottom))}
+ #result h2{font-size:16px;margin-bottom:9px}
+ #result button{min-height:38px;height:38px}
+ #cutHint{margin:0}
+}
+@media(max-height:440px) and (orientation:landscape){#cutHint{display:none}}
 
 #archiveButton{
  position:fixed;z-index:2;right:4vw;top:max(8.3vh,calc(env(safe-area-inset-top) + 22px));
@@ -402,6 +461,13 @@ body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,
 <button id="gameExport" class="pill">下載　↓</button>
 <button id="replayShot" class="pill">往上滑投籃 ↑</button>
 </div>
+<section id="result" aria-labelledby="resultTitle">
+ <h2 id="resultTitle">就用這一款？</h2>
+ <div>
+  <button id="useShot" class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>直接生成</button>
+  <button id="editShot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4m-9 11H4v-6L16 2a1.5 1.5 0 0 1 2 0l4 4a1.5 1.5 0 0 1 0 2Z"/></svg>客製化</button>
+ </div>
+</section>
 <div class="studio">
 <header>
  <button id="undo" class="icon" title="復原" aria-label="復原"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
@@ -409,9 +475,13 @@ body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,
 </header>
 <section id="work" aria-label="客製化">
  <div class="shape tool-row">
-  <button id="shuffle" class="action" title="隨意生成新版型"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-3.5M14 9.5C15 8 16 6 18 6h3m-3-3 3 3-3 3"/></svg>隨意生成</button>
+  <button id="shuffle" aria-label="隨意生成" title="點一下或下拉換版型">
+   <span class="lever" aria-hidden="true"><i></i></span>隨意生成
+   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-5-5 5 5 5-5"/></svg>
+  </button>
  </div>
  <div id="pieces" class="tool-row" aria-label="選擇板片" role="group"></div>
+ <span id="cutHint" hidden>沿板面畫線，可跨片</span>
  <div class="edit">
   <div id="colors" class="tool-row" aria-label="選擇漆色" role="group"></div>
   <div class="tool-row">
@@ -441,15 +511,32 @@ body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,
 <div id="feedback" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m5.3 5.3 13.4 13.4"/></svg><span id="feedbackText"></span></div>
 </div>
 <dialog id="output" aria-labelledby="outTitle">
-<button id="closeOut" aria-label="關閉">×</button>
+<button id="closeOut" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <h2 id="outTitle">下載作品</h2>
-<div id="spec"></div>
-<button id="showAssembly">查看 3D 背面與爆炸圖　↗</button>
-<div class="row exports"><button class="line" id="save">手機桌布 PNG　↓</button><button class="pill" id="zip">打樣 ZIP　↓</button></div>
-<p class="printNote">每次下載會以正面重新構圖，搭配不同的 MOTIVATION 圖案。</p>
+<button id="showAssembly" aria-haspopup="dialog" aria-controls="construction">
+ <canvas id="outModel" width="870" height="376" aria-hidden="true"></canvas>
+ <span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2.8 7v10l9.2 5 9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></svg>
+  3D 背面與爆炸圖
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+ </span>
+</button>
+<div class="exports">
+ <button id="save">
+  <span>手機桌布<small>PNG <b>1440 × 3120 px</b></small></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+ </button>
+ <button id="zip" aria-describedby="orderHint">
+  <span>打樣檔<small>ZIP <b>DXF、SVG、定位圖與清單</b></small></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+ </button>
+</div>
 <p id="orderHint" role="status"></p>
-<details>
-<summary>製作與吊掛</summary>
+<details id="outDetails">
+<summary>作品規格與吊掛<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></summary>
+<div id="spec"></div>
+<p>桌布固定以正面呈現，每次下載會重新排列地板圖案。</p>
+<p>切割圖按板厚分開，不含鑽孔。送廠試切前請確認實際五金。</p>
 <p>固定片暫抓 60 × 60 mm，四周各留 15 mm。中心只開放在木板估計重心左右各 22% 板寬、上下各 28% 板高內。這些是打樣限制，未經載重測試。</p>
 <p>以同質木材的面積與板厚估計板心，未計入籃框、背架與五金。左右偏移會改變兩端受力，框體向前伸也會拉動牆面固定件。</p>
 <p>背板依輪廓整切，五金用同一套規格。掛軌與防抬脫固定須由工廠評估。先確認整件重量、重心、牆材與五金，再定孔位。請勿攀掛或用於實戰。</p>
@@ -2815,7 +2902,7 @@ let steps={};
 function drawScene(){
  renderer.render(scene,cam);
  whiteStudio(renderer.ctx,canvas.width,canvas.height,mode,steps);
- if(mode!=='home')guideOverlay()
+ if(['edit','mount','shape'].includes(mode))guideOverlay()
 }
 function resize(){
  dirty=true;
@@ -2837,7 +2924,8 @@ function view(v){
  cam.position.set(0,0,10);cam.rotation.set(0,0,0);resize()
 }
 function home(){
- view('home');homeArtwork.reset();homeTime=cycle=pass=0;tween=null;draft=exhibitBase=currently=exhibit(true);rebuild()
+ view('home');homeArtwork.reset();homeTime=cycle=pass=0;tween=null;exhibitBase=currently=exhibit(true);
+ draft=shotPattern(firstBoard,currently);rebuild()
 }
 $('back').onclick=home;
 $('openingBack').onclick=home;
@@ -2853,11 +2941,12 @@ function morph(dt){
  if(tween){
  const u=clamp((cycle-pause)/[1.16,.96,1.03,1.28][pass%4],0,1);
  currently=tween(u);
- repaint(board,mode==='game'?{...currently,points:currentShape()}:currently);
- if(u===1){exhibitBase=currently=target;if(mode==='home')draft=target;tween=null;cycle=0;pass++}
+ displayTarget();
+ if(u===1){exhibitBase=currently=target;tween=null;cycle=0;pass++}
  }
 }
 function layout(t){
+ if(mode==='result'||mode==='celebrate'){heroLayout();return}
  const px=canvas.width/W;
  if(mode==='home'){
  const p=reduced?1:clamp(homeTime/1.14,0,1),rise=(1-clamp(p*1.45,0,1))**3;
@@ -2903,6 +2992,10 @@ function tick(ms){
  if(!$('output').open)gameFrame(dt);
  requestAnimationFrame(tick);return
  }
+ if(mode==='celebrate'){
+  const dt=Math.min(.13,(ms-prevTime)/1000);prevTime=ms;
+  heroLayout();showFrame(dt);requestAnimationFrame(tick);return
+ }
  const still=mode==='home'?reduced&&Math.abs((ball.userData.lift||0)-(hover?1:0))<.005:!shapeMotion&&!turn&&!arrival;
  if(still&&!dirty){prevTime=ms;requestAnimationFrame(tick);return}
  dirty=false;
@@ -2918,7 +3011,7 @@ function tick(ms){
  }
  if(shapeMotion){
  shapeMotion.elapsed+=dt;
- const u=clamp(shapeMotion.elapsed/.46,0,1);
+ const u=clamp(shapeMotion.elapsed/.54,0,1);
  repaint(board,{...draft,mount:interp(shapeMotion.start,draft.mount,ease(u)),points:shapeMotion.frame(u)},true);
  if(u===1)shapeMotion=null
  }
@@ -2926,74 +3019,90 @@ function tick(ms){
  drawScene(dt);requestAnimationFrame(tick)
 }
 
-// The home carousel and the opening shot share the same live mesh. Freeze
-// the last visible frame at release, never when the pointer first lands.
+// A live paint cell is the intersection of the same half-planes used by
+// splitTile. Prepare those cells *before* showing a target on the court.
+// Releasing the ball then needs no re-roll, even midway through a wipe.
 function currentShape(){
  const points=editableOutline(currently.points);
- try{
- validatePieces([tileShape(points,blankTile())]);
- return points
- }catch{
- // Tiny transient edges may fail the cut-file limits during a morph.
- return exhibitBase.points.map(p=>p.slice())
+ try{validatePieces([tileShape(points,blankTile())]);return points}
+ catch{return exhibitBase.points.map(p=>p.slice())}
+}
+function shotPattern(points,art){
+ const plain={points,tiles:[blankTile()]},info=mountData(plain);
+ const mount=mountCheck(plain,info,mountHome())?initialMount(plain):mountHome();
+ if(!mount)return null;
+ const [x,y]=mount,r=(HOOP.plate/2+RULES.gap)*mmUnit+.0001;
+ const sites=art.seeds.map(([u,v,w=0],i)=>({p:[u,v,w],color:art.colors[i]}));
+ const cost=({p:[u,v,w]})=>(x-u)**2+(y-v)**2-w;
+ const host=sites.reduce((a,b)=>cost(a)<=cost(b)?a:b);
+ // Keep the cell supporting the plate large enough for the whole square.
+ for(const s of sites){
+  if(s===host)continue;
+  const [a,b,k]=plane(host.p,s.p);
+  host.p[2]+=2*Math.max(0,a*x+b*y+r*(Math.abs(a)+Math.abs(b))-k)
+ }
+ // Only visible, cuttable regions become panels. During a crossover a
+ // vanishing sliver is absorbed by its neighbours before it reaches the UI.
+ while(sites.length>1){
+  const tiles=sites.map(s=>({color:s.color,cm:1,planes:sites.filter(t=>t!==s).map(t=>plane(s.p,t.p))}));
+  const parts=tiles.map(t=>tileShape(points,t));
+  const visible=parts.map((p,i)=>i).filter(i=>parts[i].area>1e-8);
+  const bad=visible.filter(i=>{
+   try{validatePieces([parts[i]]);return false}catch{return true}
+  });
+  if(!bad.length&&visible.length<=7){
+   const result={points,mount,net:false,tiles:visible.map(i=>tiles[i])};
+   if(visible.length&&!mountCheck(result,mountData(result),mount))return result
+  }
+  const candidates=(bad.some(i=>sites[i]!==host)?bad:visible).filter(i=>sites[i]!==host);
+  if(!candidates.length)break;
+  const discard=candidates.reduce((i,j)=>parts[i].area<=parts[j].area?i:j);
+  sites.splice(discard,1)
+ }
+ return {points,mount,net:false,tiles:[{...blankTile(),color:host.color}]}
+}
+function displayTarget(){
+ const next=shotPattern(currentShape(),currently);
+ if(!next)return;
+ draft=next;repaint(board,draft);
+ if(game?.opening){
+  game.goal=[...draft.mount,HOOP.reach*mmUnit];
+  game.frame.rim=game.frame.screen(game.goal)
  }
 }
 function openCourt(e){
  if(mode!=='home'||e?.isPrimary===false)return;
- const points=currentShape();
- draft={points,tiles:[blankTile()],mount:mountHome(),net:false};
- // Never restart a transition in progress. Give a held orange M an early
- // first change, even if it was pressed just after landing on the page.
  if(!tween)cycle=Math.max(cycle,(pass?holdTime:introHold)-.47);
  startGame(true);
  if(e)gameDown(e)
 }
-function freezeShot(){
- // A projected paint boundary is not a seam. Collide against the complete
- // piece and collect only inks that are actually visible on its front face.
- draft.points=currentShape();
- repaint(board,{...currently,points:draft.points});
- board.userData.pieces=[{...tileShape(draft.points,draft.tiles[0]),top:0}];
- const inks=board.children[0].children.map(m=>currently.colors[m.userData.index]);
- game.colors=[...new Set(inks)];
- game.art={...currently,points:draft.points};
- tween=null
-}
-function finishOpening(scored){
+function freezeShot(){tween=null}
+function finishOpening(){
  if(mode!=='game'||!game?.opening)return;
- const {art,colors}=game,points=draft.points,start=boardPose();
- beginDesign(points);
- // Keep the captured colours within reach, leaving the first real cut and
- // the base coat up to the designer.
- if(scored)shotColors=colors;
- if(!reduced){
-  repaint(board,art);
-  const surfaces=[];
-  board.children[0].traverse(o=>{if(o.material)surfaces.push([o.material,o.material.rgb])});
-  arrival={start,surfaces,elapsed:0};
-  $('work').animate?.([{opacity:0},{opacity:1}],
-                     {duration:265,delay:155,fill:'backwards'})
- }
+ const start=boardPose(),keyboard=game.keyboard;
+ view('result');
+ undoStack=[];part=0;trial=seam=null;
+ shotColors=[...new Set(draft.tiles.map(t=>t.color))];
+ rot=-.115;tilt=.17;
+ feedback();layout(0);
+ if(!reduced){arrival={start,elapsed:0};settleDesign(0)}
+ drawScene();if(keyboard)$('useShot').focus?.({preventScroll:true})
 }
 function settleDesign(dt){
- const a=arrival;
- if(!a)return;
- a.elapsed+=dt;
- const u=ease(a.elapsed/.54),fade=ease((a.elapsed-.12)/.38);
- if(u===1||shapeMotion||mode!=='shape'){
-  arrival=null;repaint(board,draft);return
- }
- const {pos,rot,size}=a.start;
- for(const k of ['x','y','z']){
-  board.position[k]=mix(pos[k],board.position[k],u);
-  board.rotation[k]=mix(rot[k],board.rotation[k],u)
- }
- board.scale.setScalar(mix(size,board.scale.x,u));
- for(const [mat,color] of a.surfaces){
-  const channel=(bit,to)=>Math.round(mix((color>>bit)&255,to,fade))<<bit;
-  mat.rgb=channel(16,222)|channel(8,223)|channel(0,226)
- }
+ if(!arrival)return;
+ arrival.elapsed+=dt;
+ const u=ease(arrival.elapsed/.47);
+ blendBoard(arrival.start,u);
+ if(u===1)arrival=null
 }
+function editShot(){
+ if(mode!=='result')return;
+ const start=boardPose();
+ shapeStep();
+ if(!reduced)arrival={start,elapsed:.16}
+}
+$('editShot').onclick=editShot;
+$('useShot').onclick=()=>{if(mode==='result')finishDesign()};
 launcher.onpointerdown=e=>{if(e.button===undefined||e.button===0)openCourt(e)};
 launcher.onclick=()=>openCourt();
 
@@ -3030,8 +3139,10 @@ function gameCourt(){
  // One projection across all silhouettes. A 4.9 × 3.402 reference
  // determines the framing without rescaling with every morph.
  const pitch=.046,c=cos(pitch),s=sin(pitch),focal=10/scale;
- const eye=1.65,distance=focal/(.174*H);
- const metre=Math.min(.242*W/4.9,.165*H/3.402)/(.174*H);
+ // At the usual release point the rim is about 15% closer. Keep the
+ // ball's reach and the eye height independent of the board framing.
+ const eye=1.65,pixelsPerMetre=.19*H,distance=focal/pixelsPerMetre;
+ const metre=Math.min(.278*W/4.9,.19*H/3.402)/pixelsPerMetre;
  const bottom=2.23-.255*metre;
  const t=((bottom-eye)*c+s*distance)/metre;
  const D=(distance*c-s*(bottom-eye))/metre,unit=focal/D;
@@ -3095,7 +3206,7 @@ function gameCancel(){
  $('replayShot').textContent='往上滑投籃 ↑'
 }
 function gameThrow(path){
- if(game.opening)freezeShot();
+ if(game.opening){game.keyboard=!!game.aim?.keyboard;freezeShot()}
  game.aim=null;game.shot=path;game.attempts++;gameScore();
  $('replayShot').setAttribute('aria-disabled','true');$('replayShot').textContent='投籃中'
 }
@@ -3269,90 +3380,315 @@ function gameFrame(dt){
  ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()
 }
 
-// Pending seam in panel coordinates. Pointer release never commits the cut.
-// A line is infinite for clipping, but always drawn between its two edge hits.
-let seam=null;
-function seamAt(i,p,angle){
- const v=[cos(angle),sin(angle)],normal=[-v[1],v[0]],hits=[];
- const dot=([x,y])=>(x-p[0])*normal[0]+(y-p[1])*normal[1];
- for(const [a,b] of layoutInfo.shapes[i].outline){
- const r=dot(a),s=dot(b);
- if((r>1e-8)!==(s>1e-8))hits.push(interp(a,b,r/(r-s)))
+// The pull handle works with a tap, keyboard, or downward drag. Intermediate
+// silhouettes are display frames only. One pull always adds one undo entry.
+const shuffle=$('shuffle');
+let pull=null,ignorePullClick=false;
+function resetPull(){
+ pull=null;shuffle.style.setProperty('--pull','0px');shuffle.dataset.pulling='no'
+}
+shuffle.onpointerdown=e=>{
+ if(e.isPrimary===false||e.button>0||pull)return;
+ shuffle.setPointerCapture(e.pointerId);
+ ignorePullClick=false;pull={id:e.pointerId,y:e.clientY};shuffle.dataset.pulling='yes'
+};
+shuffle.onpointermove=e=>{
+ if(pull?.id!==e.pointerId)return;
+ const travel=clamp(e.clientY-pull.y,0,54);
+ shuffle.style.setProperty('--pull',travel*.36+'px')
+};
+shuffle.onpointerup=e=>{
+ if(pull?.id!==e.pointerId)return;
+ const downward=e.clientY-pull.y;
+ resetPull();
+ if(downward>=12){ignorePullClick=true;randomize()}
+};
+// The synthetic click following a captured drag must not generate twice.
+shuffle.onclick=e=>{
+ if(e?.detail&&ignorePullClick){ignorePullClick=false;return}
+ randomize()
+};
+shuffle.onpointercancel=shuffle.onlostpointercapture=resetPull;
+function spinShapes(before,final){
+ const paths=[before];
+ for(const n of [4,9,5]){
+  const p=variant(n);
+  if(validMotion(paths[paths.length-1],p)&&validMotion(p,final))paths.push(p)
  }
- if(hits.length===2)hits.sort((a,b)=>(a[0]-b[0])*v[0]+(a[1]-b[1])*v[1]);
- else hits.splice(0,hits.length,...[-.57,.57].map(k=>[p[0]+v[0]*k,p[1]+v[1]*k]));
- return {i,p,angle,hits}
+ paths.push(final);
+ const frames=paths.slice(1).map((p,i)=>shapeTween(paths[i],p));
+ // The first stops race past. The last has a little more time to settle.
+ return u=>{
+  if(u>=1)return final;
+  const progress=(1-Math.pow(1-u,1.38))*frames.length;
+  const index=Math.min(frames.length-1,Math.floor(progress));
+  const squash=sin(progress*PI)*sin(u*PI);
+  return frames[index](progress-index).map(([x,y])=>[x*(1-.069*squash),.69+(y-.69)*(1+.14*squash)-.065*squash])
+ }
+}
+function randomize(){
+ if(mode!=='shape'||shapeMotion)return;
+ const before=draft.points,fresh={net:draft.net,tiles:[blankTile()]};
+ for(let i=0;i<24;i++){
+  fresh.points=variant(3+Math.floor(Math.random()*8),before);
+  try{validatePieces(mountData(fresh).shapes)}catch{continue}
+  fresh.mount=initialMount(fresh);if(fresh.mount)break
+ }
+ if(!fresh.mount)return;
+ const start=draft.mount;remember();part=0;draft=fresh;
+ if(!reduced){
+  shapeMotion={frame:spinShapes(before,fresh.points),elapsed:0,start};
+  shuffle.querySelector?.('.lever i')?.animate?.([
+   {transform:'translateY(0)'},{transform:'translateY(18px)',offset:.32},
+   {transform:'translateY(-2px)',offset:.78},{transform:'translateY(0)'}
+  ],{duration:330,easing:'ease-out'})
+ }
+ scanBoard();controls(reduced)
+}
+
+// The captured board and the final turntable both use the real assembly.
+function heroLayout(){
+ const [l,r]=extent(draft.points,0),[b,u]=extent(draft.points,1),ratio=canvas.width/W;
+ const result=mode==='result',short=H<520;
+ const head=result?(short?38:65):0;
+ const foot=result?(short?88:Math.min(180,H*.233)):0;
+ const h=H-head-foot,mid=head+h*(result?.46:.468);
+ const size=Math.min((small?.78:.69)*W/(r-l),h*.74/(u-b),H*(result?.184:.195));
+ place(board,W/2,mid+size*(u+b)*.5,size);
+ board.rotation.set(.17,-.115,0);
+ steps={x:canvas.width/2,floor:ratio*(mid+size*(u-b)*.56)}
+}
+function blendBoard(start,u){
+ for(const k of ['x','y','z']){
+  board.position[k]=mix(start.pos[k],board.position[k],u);
+  board.rotation[k]=mix(start.rot[k],board.rotation[k],u)
+ }
+ board.scale.setScalar(mix(start.size,board.scale.x,u))
+}
+let showcase=null;
+function finishDesign(){
+ if(!['result','shape','edit','mount'].includes(mode))return;
+ lastEditor=mode==='result'?'shape':mode;
+ if(cutting)cancelCut();
+ if(shapeMotion){shapeMotion=null;repaint(board,draft)}
+ feedback();
+ showcase={start:boardPose(),time:0};
+ view('celebrate');layout(0);showFrame(0)
+}
+function enterTrial(){
+ if(mode!=='celebrate')return;
+ showcase=null;startGame()
+}
+function showFrame(dt){
+ const s=showcase;
+ s.time+=dt;
+ const a=s.time;
+ if(!reduced){
+  const u=ease(a/1.28),open=ease(a/.35),lift=sin(PI*u);
+  blendBoard(s.start,open);
+  board.rotation.y=mix(s.start.rot.y,-.075,u)+tau*u;
+  board.rotation.x+=.17*lift;
+  board.rotation.z=-.072*sin(tau*u);
+  board.position.y+=H*scale*(.041*lift+.012*sin(PI*4*u));
+  const swing=1-.095*lift+.066*sin(PI*ease((a-1.08)/.36));
+  // Keep the projecting rim in frame as it turns edge-on on narrow screens.
+  const half=Math.abs(draft.mount[0])+HOOP.inner*mmUnit*.5;
+  const reach=(HOOP.reach+HOOP.inner*.5+HOOP.tube)*mmUnit;
+  const span=half*Math.abs(cos(board.rotation.y))+reach*Math.abs(sin(board.rotation.y));
+  board.scale.setScalar(Math.min(board.scale.x*swing,W*scale*.415/span+board.scale.x*(1-open)));
+  if(u>=1)board.rotation.y=-.075
+ }
+ drawScene();
+ completionMark(renderer.ctx,a);
+ if(a>=(reduced?.42:1.64))enterTrial()
+}
+function completionMark(ctx,time){
+ const beat=reduced?.28:time-1.035;
+ if(beat<0)return;
+ const progress=ease(beat/.54),alpha=reduced?1:1-ease((beat-.41)/.18);
+ ctx.save();ctx.scale(canvas.width/W,canvas.height/H);
+ ctx.globalAlpha=alpha;
+ const radius=clamp(Math.min(W,H)*.038,17,24);
+ const gap=Math.min(W*.405,H*.49);
+ const inks=draft.tiles.map(t=>palette[t.color]).filter(Boolean);
+ if(!reduced){
+  // Four-point ink flashes echo the elongated strokes on the home floor.
+  const marks=[[-.88,-.22,1],[1,-.15,.74],[.86,-.27,1.18],[-.98,.104,.67],[.9,.19,.83]];
+  marks.forEach(([dx,dy,size],i)=>{
+   const f=ease((beat-.017*i)/.46);
+   if(f<=0||f>=1)return;
+   const r=(11+radius*.78)*size*sin(PI*f);
+   ctx.save();ctx.translate(W*.5+dx*gap*(.91+.21*f),H*(.46+dy)-22*f);
+   ctx.rotate(.35*f+(dx<0?-.32:.17));ctx.scale(.73,1.15);
+   ctx.fillStyle=i%2===0?'#233cf4':inks[i%inks.length]||'#ff8164';
+   ctx.beginPath();ctx.moveTo(r,0);
+   for(let j=0;j<4;j++){ctx.quadraticCurveTo(0,0,0,r);ctx.rotate(PI/2)}
+   ctx.closePath();ctx.fill();ctx.restore()
+  })
+ }
+ const p=reduced?1:ease(beat/.145);
+ ctx.translate(W/2,H*.82);ctx.scale(p+.12*sin(progress*PI),p+.12*sin(progress*PI));
+ ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.fillStyle='#233cf4';ctx.fill();
+ ctx.beginPath();ctx.strokeStyle='#fff';ctx.lineWidth=radius*.12;ctx.lineJoin=ctx.lineCap='round';
+ ctx.moveTo(-radius*.45,-.015*radius);ctx.lineTo(-radius*.11,radius*.32);ctx.lineTo(.49*radius,-.32*radius);
+ const len=radius*1.4;ctx.setLineDash([len,len]);ctx.lineDashOffset=len*(1-ease((beat-.06)/.19));
+ ctx.stroke();ctx.restore()
+}
+
+// A short stroke cuts one panel from edge to edge. A longer stroke only
+// extends into the panels it actually touches. All cuts stay provisional.
+let seam=null;
+function seamAt(i,p,angle,reach=0){
+ const v=[cos(angle),sin(angle)],normal=[-v[1],v[0]];
+ const dot=([x,y],n=normal)=>(x-p[0])*n[0]+(y-p[1])*n[1];
+ const along=q=>dot(q,v),segments=[];
+ for(const [j,shape] of layoutInfo.shapes.entries()){
+  if(!reach&&j!==i)continue;
+  const hits=[];
+  for(const [a,b] of shape.outline){
+   const r=dot(a),s=dot(b);
+   if((r>1e-8)!==(s>1e-8))hits.push(interp(a,b,r/(r-s)))
+  }
+  hits.sort((a,b)=>along(a)-along(b));
+  for(let k=1;k<hits.length;k+=2){
+   const a=hits[k-1],b=hits[k];
+   if(reach&&Math.min(along(b),reach)-Math.max(along(a),0)<1e-6)continue;
+   segments.push({i:j,a,b})
+  }
+ }
+ segments.sort((a,b)=>along(a.a)-along(b.a));
+ const hits=segments.length?[segments[0].a,segments.at(-1).b]:
+  (reach?[0,reach]:[-.57,.57]).map(k=>[p[0]+v[0]*k,p[1]+v[1]*k]);
+ return {i:segments[0]?.i??i,p,angle,hits,segments,reach}
+}
+function strokeSeam(a,b){
+ const [x,y]=[b[0]-a[0],b[1]-a[1]];
+ return seamAt(part,a,Math.atan2(y,x),Math.max(1e-8,Math.hypot(x,y)))
+}
+function rotateSeam(s,angle){
+ const center=interp(...s.hits,.5);
+ if(!s.reach)return seamAt(s.i,center,angle);
+ const [a,b]=s.hits,r=Math.hypot(b[0]-a[0],b[1]-a[1])/2;
+ return seamAt(s.i,[center[0]-r*cos(angle),center[1]-r*sin(angle)],angle,2*r)
 }
 function planSeam(s){
- const {i,p,angle}=s;
+ const {p,angle,segments}=s;
+ const ids=[...new Set(segments.map(g=>g.i))];
+ if(!ids.length)return {error:'請把切線移到板面上。'};
+ if(draft.tiles.length+ids.length>7)return {error:'最多分成 7 片，請縮短切線。'};
  const q=[p[0]+cos(angle),p[1]+sin(angle)];
- const tiles=splitTile(draft,i,p,q,cutPaint,cutCm);
- if(!tiles)return {error:'切線太靠近邊緣或穿過缺口，請移動切線。'};
+ const side=([x,y])=>cos(angle)*(y-p[1])-sin(angle)*(x-p[0]);
+ // All panels share one paint side, even when their individual centres
+ // lie on opposite sides of the stroke. Leave the larger side intact.
+ const keepPositive=ids.reduce((sum,i)=>{
+  const {area,center}=layoutInfo.shapes[i];
+  return sum+area*side(center)
+ },0)>0;
+ let tiles=draft.tiles;
+ for(const i of ids){
+  const split=splitTile({...draft,tiles},i,p,q,cutPaint,cutCm);
+  if(!split)return {error:'切線太靠近邊緣或穿過缺口，請移動切線。'};
+  // splitTile normally keeps the original finish on the centroid side.
+  const kept=split[i],fresh=split.at(-1);
+  const plane=kept.planes.at(-1);
+  if((plane[0]*-sin(angle)+plane[1]*cos(angle)<0)!==keepPositive){
+   [kept.planes,fresh.planes]=[fresh.planes,kept.planes]
+  }
+  tiles=split
+ }
  const next={...draft,tiles},info=mountData(next);
  const reason=mountCheck(next,info,draft.mount);
  if(reason)return {blocked:true,error:reason.includes('偏')?'新板厚使底座太偏，請先往內移動籃框。':'請把切線移出底座虛線框。'};
  try{validatePieces(info.shapes)}catch(e){return {error:e.message}}
  return {tiles}
 }
-function previewSeam(s){
+function previewSeam(s,live=false){
  seam=s;const result=planSeam(s);
  trial=result.tiles||null;invalidPoint=result.blocked?draft.mount:null;
  $('applySeam').disabled=!trial;
+ const count=trial?trial.length-draft.tiles.length:0;
+ $('cutHint').textContent=count>1?'一刀切開 '+count+' 片 · 共 '+trial.length+' 片':'沿板面畫線，可跨片';
  repaint(board,trial?{...draft,tiles:trial}:draft);
- feedback(result.error||'')
+ feedback(live?'':result.error||'')
 }
 function suggestSeam(i){
- const shape=layoutInfo.shapes[i],c=shape.center;
- // Choose a visible valid first preview. Prefer the long side of the panel.
- const verts=shape.outline.map(e=>e[0]);
- const size=k=>{const [l,h]=extent(verts,k);return h-l};
- const a=size(0)>=size(1)?PI*.5:0;
- for(const angle of [a,a+.52,a-.52,a+PI*.5])for(const u of [.73,.27,.59,.41,.83,.17]){
- const n=[-sin(angle),cos(angle)],fn=([x,y])=>x*n[0]+y*n[1];
- const values=verts.map(fn),shift=mix(Math.min(...values),Math.max(...values),u)-fn(c);
- const s=seamAt(i,[c[0]+shift*n[0],c[1]+shift*n[1]],angle);
- if(planSeam(s).tiles)return s
+ // Try the selected panel first, then offer another if it is too small.
+ const order=layoutInfo.shapes.map((_,j)=>j).filter(j=>j!==i);
+ order.sort((a,b)=>layoutInfo.shapes[b].area-layoutInfo.shapes[a].area);
+ for(const j of [i,...order]){
+  const shape=layoutInfo.shapes[j],c=shape.center;
+  const verts=shape.outline.map(e=>e[0]);
+  const size=k=>{const [l,h]=extent(verts,k);return h-l};
+  const a=size(0)>=size(1)?PI*.5:0;
+  for(const angle of [a,a+.52,a-.52,a+PI*.5])for(const u of [.73,.27,.59,.41,.83,.17]){
+   const n=[-sin(angle),cos(angle)],fn=([x,y])=>x*n[0]+y*n[1];
+   const values=verts.map(fn),shift=mix(Math.min(...values),Math.max(...values),u)-fn(c);
+   const s=seamAt(j,[c[0]+shift*n[0],c[1]+shift*n[1]],angle);
+   if(planSeam(s).tiles)return s
+  }
  }
- return seamAt(i,c,a)
+ return seamAt(i,layoutInfo.shapes[i].center,PI*.5)
+}
+function seamDepth(i){return (draft.tiles[i].cm-1)*CM}
+function seamHandles(s){
+ return s.hits.map((p,k)=>screenPoint(p,seamDepth((k?s.segments.at(-1):s.segments[0])?.i??s.i)))
 }
 function drawSeam(ctx){
  if(!seam)return;
- const depth=(draft.tiles[seam.i].cm-1)*CM;
- const [a,b]=seam.hits.map(p=>screenPoint(p,depth));
+ const ends=seamHandles(seam);
  const color=trial?'#183aff':'#d12f15';
- ctx.save();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+ ctx.save();ctx.setLineDash([]);ctx.beginPath();
+ if(!seam.segments.length){
+  ctx.moveTo(...ends[0]);ctx.lineTo(...ends[1])
+ }
+ for(const {i,a,b} of seam.segments){
+  const depth=seamDepth(i);
+  ctx.moveTo(...screenPoint(a,depth));ctx.lineTo(...screenPoint(b,depth))
+ }
  ctx.strokeStyle='#fffe';ctx.lineWidth=5;ctx.stroke();
  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
- for(const p of [a,b]){
- ctx.beginPath();ctx.arc(...p,8.5,0,tau);
- ctx.lineWidth=2;ctx.fillStyle='#fff';ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.arc(...p,3.2,0,tau);ctx.fillStyle=color;ctx.fill()
+ for(const p of ends){
+  ctx.beginPath();ctx.arc(...p,8.5,0,tau);
+  ctx.lineWidth=2;ctx.fillStyle='#fff';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(...p,3.2,0,tau);ctx.fillStyle=color;ctx.fill()
  }
  ctx.restore()
 }
 function grabSeam(e){
- const {i,hits,angle}=seam,z=(draft.tiles[i].cm-1)*CM;
+ const {i,hits,angle}=seam,z=drag.hit?.top??seamDepth(i);
  const p=boardPoint(e,z);if(!p)return;
- const [a,b]=hits.map(h=>screenPoint(h,z)),x=e.clientX,y=e.clientY;
+ const [a,b]=seamHandles(seam),x=e.clientX,y=e.clientY;
  const dist=q=>Math.hypot(x-q[0],y-q[1]);
  const nearest=dist(a)<dist(b)?0:1;
  const handle=dist(nearest?b:a)<(e.pointerType==='touch'?24:14);
  const dx=b[0]-a[0],dy=b[1]-a[1];
  const foot=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
  const sliding=dist(interp(a,b,foot))<(e.pointerType==='touch'?21:10);
- if(!handle&&!sliding&&!drag.hit)return;
  drag.line={start:seam,anchor:handle?hits[1-nearest]:null,sliding,z,p};
- if(!sliding&&!handle)previewSeam(seamAt(drag.hit.i,drag.hit.p,angle))
+ if(!sliding&&!handle&&drag.hit)previewSeam(seamAt(drag.hit.i,drag.hit.p,angle),true)
 }
-function dragSeam(e){
- const g=drag.line;if(!g||Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<4)return;
+// In colour mode, swipe directly across paint to start a cut. Empty space
+// still rotates the board. The dedicated cut tool also accepts outside starts.
+function startPaintStroke(e){
+ if(mode!=='edit'||drag.grip||!drag.hit||draft.tiles.length>=7)return false;
+ if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<9)return false;
+ const {p,top:z}=drag.hit,now=boardPoint(e,z);if(!now)return false;
+ drag.line={start:null,z,p};
+ enterCut(strokeSeam(p,now));return true
+}
+function dragSeam(e,end=false){
+ const g=drag.line;if(!g)return;
+ if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<4){
+  if(end)previewSeam(g.start&&!g.anchor&&!g.sliding&&drag.hit?seamAt(drag.hit.i,drag.hit.p,g.start.angle):g.start||seam);
+  return
+ }
  const p=boardPoint(e,g.z);if(!p)return;
  if(g.sliding&&!g.anchor){
- const origin=g.start.p.map((a,i)=>a+p[i]-g.p[i]);
- previewSeam(seamAt(g.start.i,origin,g.start.angle))
+  const origin=g.start.p.map((a,i)=>a+p[i]-g.p[i]);
+  previewSeam(seamAt(g.start.i,origin,g.start.angle,g.start.reach),!end)
  }else{
- const a=g.anchor||drag.hit.p;
- previewSeam(seamAt(g.anchor?g.start.i:drag.hit.i,a,Math.atan2(p[1]-a[1],p[0]-a[0])))
+  const s=strokeSeam(g.anchor||g.p,p);
+  previewSeam(end&&!s.segments.length&&g.start?g.start:s,!end)
  }
 }
 
@@ -3394,20 +3730,6 @@ function colorStep(){changeStep('edit')}
 function rimStep(){changeStep('mount')}
 $('shapeStep').onclick=shapeStep;$('colorStep').onclick=colorStep;$('rimStep').onclick=rimStep;
 $('custom').onclick=()=>beginDesign(currentShape());
-function randomize(){
- const before=board.userData.outline.length>34?draft.points:board.userData.outline;
- const fresh={net:draft.net,tiles:[blankTile()]};
- for(let i=0;i<24;i++){
- fresh.points=variant(3+Math.floor(Math.random()*8),before);
- try{validatePieces(mountData(fresh).shapes)}catch{continue}
- fresh.mount=initialMount(fresh);if(fresh.mount)break
- }
- if(!fresh.mount)return;
- remember();part=0;draft=fresh;
- shapeMotion=reduced?null:{frame:shapeTween(before,fresh.points),elapsed:0,start:[board.children[1].position.x,board.children[1].position.y]};
- scanBoard();controls(true);
-}
-$('shuffle').onclick=randomize;
 function setThickness(cm){
  if(cutting){cutCm=cm;controls(true);return}
  if(draft.tiles[part].cm===cm)return;
@@ -3443,6 +3765,7 @@ function controls(refresh=false){
  const color=cutting?cutPaint:tile.color,cm=cutting?cutCm:tile.cm;
  $('cut').hidden=cutting||n>=7;
  $('seamTools').hidden=!cutting;
+ $('cutHint').hidden=!cutting;
  $('export').disabled=cutting;
  document.body.dataset.cut=cutting?'yes':'no';
  $('depths').setAttribute('aria-label',cutting?'新片厚度':'第 '+(part+1)+' 片厚度');
@@ -3480,17 +3803,18 @@ function setRim(single){
  remember();draft.net=single;rebuild();controls()
 }
 $('net').onclick=()=>setRim(true);$('rings').onclick=()=>setRim(false);
-$('cut').onclick=()=>{
- if(cutting){cancelCut();return}
+function enterCut(line=null){
  if(draft.tiles.length>=7)return;
- turn=null;rot=0;tilt=.055;seam=null;cutting=true;cutCm=draft.tiles[part].cm;
+ turn=null;
+ if(!line){rot=0;tilt=.055}
+ seam=line;cutting=true;cutCm=draft.tiles[line?.i??part].cm;
  cutPaint=[5,3,1,4,2,0,6].find(c=>!draft.tiles.some(t=>t.color===c));controls()
-};
+}
+$('cut').onclick=()=>cutting?cancelCut():enterCut();
 $('cancelSeam').onclick=cancelCut;
 $('angle').onclick=()=>{
  if(!seam)return;
- const center=interp(...seam.hits,.5);
- previewSeam(seamAt(seam.i,center,seam.angle+Math.PI/6))
+ previewSeam(rotateSeam(seam,seam.angle+Math.PI/6))
 };
 $('applySeam').onclick=()=>{
  if(!seam||!trial)return;
@@ -3555,9 +3879,12 @@ function guideOverlay(){
  }
  }
  if(mode==='edit'&&draft.tiles.length>1&&!cutting||trial){
- const piece=board.userData.pieces[trial?trial.length-1:part];
+ const pieces=board.userData.pieces;
+ const outlined=trial?pieces.slice(draft.tiles.length):[pieces[part]];
  ctx.beginPath();
- for(const [a,b] of piece.outline){ctx.moveTo(...screenPoint(a,piece.top));ctx.lineTo(...screenPoint(b,piece.top))}
+ for(const piece of outlined)for(const [a,b] of piece.outline){
+  ctx.moveTo(...screenPoint(a,piece.top));ctx.lineTo(...screenPoint(b,piece.top))
+ }
  ctx.lineCap='round';ctx.lineWidth=2.2;ctx.strokeStyle='#ffffffad';ctx.stroke();
  ctx.strokeStyle=trial?'#142cff':'#14141ccc';ctx.lineWidth=1.05;ctx.setLineDash([4,4]);ctx.stroke()
  }
@@ -3588,6 +3915,8 @@ function moveRim(e){
  feedback();draft.mount=want;placeMount(board,draft)
 }
 canvas.onpointerdown=e=>{
+ if(mode==='celebrate'){if(showcase.time>.25)enterTrial();return}
+ if(mode==='result'){if(e.isPrimary!==false)editShot();return}
  if(arrival){settleDesign(1);layout(0)}
  if(mode==='home'||drag||e.isPrimary===false)return;
  if(mode==='game'){gameDown(e);return}
@@ -3612,6 +3941,8 @@ canvas.onpointermove=e=>{
  dirty=true;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(cutting){dragSeam(e);return}
+ if(startPaintStroke(e))return;
+ if(mode==='edit'&&drag.hit&&!drag.grip&&draft.tiles.length<7)return;
  if(drag.grip){if(Math.hypot(dx,dy)>4)drag.moved=true;moveRim(e);return}
  if(Math.hypot(dx,dy)>5){drag.orbit=true;rot=clamp(drag.rot+dx*.008,-1.12,1.12);tilt=clamp(drag.tilt+dy*.006,-.8,.8)}
 };
@@ -3619,7 +3950,8 @@ canvas.onpointerup=e=>{
  if(mode==='game'){gameUp(e);return}
  if(!drag||drag.id!==e.pointerId)return;
  dirty=true;
- if(cutting){dragSeam(e);drag=null;return}
+ if(cutting){dragSeam(e,true);drag=null;return}
+ if(startPaintStroke(e)){drag=null;return}
  if(drag.grip){
  const g=drag.grip;
  // A tap inside the ring can also address the board visible through it.
@@ -3638,11 +3970,41 @@ canvas.onpointerup=e=>{
  drag=null
 };
 canvas.onpointercancel=()=>{
+ if(mode==='home'||mode==='result'||mode==='celebrate')return;
  if(mode==='game'){gameCancel();return}
- if(cutting){if(drag?.line)previewSeam(drag.line.start);drag=null;return}
+ if(cutting){
+  if(drag?.line){
+   if(drag.line.start)previewSeam(drag.line.start);else cancelCut()
+  }
+  drag=null;return
+ }
  if(drag?.grip){draft.mount=drag.grip.center;placeMount(board,draft)}
  drag=null;controls(true)
 };
+// Reuse the product viewer's meshes, on a separate canvas from the live game.
+let outputRun=0;
+function assemblyThumbnail(){
+ const cv=$('outModel'),run=++outputRun;
+ if(!cv.getContext)return;
+ const target=Object.create(renderer);
+ target.c=cv;target.ctx=cv.getContext('2d');target.autoClear=true;
+ target.setPixelRatio(1);target.setSize(870,376);
+ const model=Exploded.build(draft);
+ let start;
+ function paint(now){
+  if(run!==outputRun||!$('output').open){dispose(model.root);return}
+  start??=now;
+  const u=reduced||!target.hw||$('construction').open?1:ease(clamp((now-start)/520,0,1));
+  try{
+   Exploded.render(target,model,-.53-.46*u,.29,.09+.78*u,{height:.85,width:.91})
+  }finally{
+   if(u===1)dispose(model.root)
+  }
+  if(u<1)requestAnimationFrame(paint)
+ }
+ if(reduced||!target.hw)paint(0);
+ else requestAnimationFrame(paint)
+}
 // Each export is rebuilt from the final geometry; a stale preview cannot ship.
 function outputPreview(){
  if(cutting)cancelCut();
@@ -3651,43 +4013,32 @@ function outputPreview(){
  const material=[1,1.5].map(cm=>[cm*10,draft.tiles.filter(t=>t.cm===cm).length]).filter(a=>a[1]).map(([depth,n])=>depth+' mm × '+n+' 片');
  const [x,y]=draft.mount;
  const delta=(n,a,b)=>Math.abs(n)<mmUnit*.05?'0 mm':(n<0?a:b)+num(Math.abs(n))+' mm';
- $('spec').textContent=[
+ const specs=[
  '板面　'+num(info.width)+' × '+num(info.height)+' mm',
  '板厚　'+material.join('　/　'),
  '籃框　'+(draft.net?'銀色單環':'銀色三環')+'　內徑 '+HOOP.inner+' mm',
  '底座　'+pieceName(mountIndex(draft))+'　距左 '+num(x-info.left)+'、距下 '+num(y-info.bottom)+' mm',
  '相對木板重心　'+delta(x-info.center[0],'左','右')+'　'+delta(y-info.center[1],'下','上')
- ].join('\n');
+ ];
  $('zip').disabled=true;
  try{
  const job=makeJob(draft);
  $('zip').disabled=false;
- $('orderHint').textContent=job.id+'　分板厚輸出 DXF、SVG、清單與定位圖。送廠試切前請確認實際五金，圖檔不含鑽孔。'
- }catch(err){$('orderHint').textContent=err.message+'，再匯出打樣檔。'}
- $('output').showModal()
+ specs.unshift('編號　'+job.id);
+ $('orderHint').textContent=''
+ }catch(err){
+  $('orderHint').textContent=draft.tiles.some(t=>t.color===null)?'每片都選好顏色，就能下載打樣檔。':err.message
+ }
+ $('spec').textContent=specs.join('\n');
+ $('outDetails').open=false;
+ $('output').showModal();$('output').scrollTop=0;
+ assemblyThumbnail()
 }
 $('export').onclick=$('gameExport').onclick=outputPreview;
 $('showAssembly').onclick=()=>showConstruction(draft);
 let lastEditor='shape';
 $('editAgain').onclick=()=>changeStep(lastEditor);
-$('finish').onclick=()=>{
- // The neutral board is playable without assigning a manufacturing colour.
- lastEditor=mode;
- if(cutting)cancelCut();
- if(arrival)settleDesign(1);
- if(shapeMotion){shapeMotion=null;repaint(board,draft,true)}
- feedback();
- turn=null;layout(0);
- const editor=$('work').parentElement;
- if(reduced||!editor?.animate){startGame();return}
- const exit=editor.animate([{opacity:1},{opacity:0}],{duration:215,easing:'ease-in'});
- $('work').animate([{translate:'0 0'},{translate:'0 38px'}],{duration:215,easing:'ease-in'});
- editor.inert=true;
- exit.onfinish=()=>{
- editor.inert=false;
- if(mode===lastEditor){drag=null;startGame()}
- }
-};
+$('finish').onclick=finishDesign;
 $('closeOut').onclick=()=>$('output').close();
 $('zip').onclick=()=>{
  try{
