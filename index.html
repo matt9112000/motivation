@@ -3599,7 +3599,14 @@ function blendBoard(start,u){
 }
 // One set of meshes for both the exploded view and the turntable.
 // The live board is the camera/pose reference, never a copy of the user's data.
-const buildTime=2.38;
+// Timings in seconds. Keep the exploded view open for one full second.
+// Each panel gets its own beat, even for the seven-piece design.
+function assemblyCues(count){
+ const back=.88+1,panels=back+.61;
+ const beat=mix(.34,.26,(count-1)/6),flight=beat-.035;
+ const rim=panels+(count-1)*beat+flight+.14;
+ return {back,panels,beat,flight,rim,end:rim+.54+.16}
+}
 let showcase=null;
 function finishDesign(){
  if(!['result','shape','edit','mount'].includes(mode))return;
@@ -3608,7 +3615,7 @@ function finishDesign(){
  if(shapeMotion){shapeMotion=null;repaint(board,draft)}
  feedback();
  const model=reduced?null:Exploded.build(draft);
- showcase={model,start:boardPose(),time:0,bounds:showBounds()};
+ showcase={model,start:boardPose(),time:0,bounds:showBounds(),cues:assemblyCues(draft.tiles.length)};
  if(model){
   model.spread(0);
   showcase.layers=assemblyLayers(model);
@@ -3621,7 +3628,7 @@ function enterTrial(){
  if(showcase.model){
   dispose(showcase.model.root);
   // Skipping while the parts are apart starts the pullback from a complete board.
-  if(showcase.time<buildTime){heroLayout();turnPose(0)}
+  if(showcase.time<showcase.cues.end){heroLayout();turnPose(0)}
  }
  board.rotation.y-=tau*Math.round(board.rotation.y/tau);
  showcase=null;startGame()
@@ -3668,40 +3675,51 @@ function fitAssembly(amount){
  steps.floor=mix(steps.floor,Math.min(.947*H,bottom+H*.042)*canvas.height/H,amount)
 }
 function assemblePose(a){
- const {model,start}=showcase;
+ const {model,start,cues,center}=showcase;
  const {rim,face,carrier,fittings,wall}=model;
  const ramp=(at,span)=>ease((a-at)/span);
- const travel=(out,back,duration=.56)=>ramp(out,.66)*(1-ramp(back,duration));
- const open=ramp(0,.87),close=ramp(1.35,buildTime-1.35);
- const fan=travel(.05,1.56),hardware=travel(.14,1.13,.63);
- // Open toward the viewer. Seat the backing and fasteners first, then
- // the panels in succession, then glide the entire selected rim into place.
- const ring=travel(0,1.78,.52);
+ const open=ramp(0,.87),close=ramp(cues.rim-.06,cues.end-cues.rim+.06);
+ const backing=ramp(cues.back,.51);
+ const hardware=ramp(.14,.66)*(1-ramp(cues.back+.055,.49));
+ const ring=ramp(0,.66)*(1-ramp(cues.rim,.54));
  model.spread(0);
- rim.position.z+=ring*246*mmUnit;
- carrier.position.z-=travel(.09,1.39,.56)*374*mmUnit;
- fittings.position.z-=hardware*362*mmUnit+(-10*mmUnit-carrier.position.z);
- wall.position.z=fittings.position.z-travel(.22,1.13,.49)*188*mmUnit;
+ // Reserve some of the depth between the face and the carrier for the
+ // panel flights. The fittings travel with the back, then lock against it.
+ rim.position.z+=ring*395*mmUnit;
+ carrier.position.z-=ramp(.09,.66)*(1-backing)*225*mmUnit;
+ fittings.position.z+=carrier.position.z+10*mmUnit-hardware*362*mmUnit;
+ wall.position.z=fittings.position.z-ramp(.22,.66)*(1-ramp(cues.back+.09,.42))*188*mmUnit;
  wall.visible=!!model.rail&&hardware>.012;
+ // Frame all the waiting panels together. Re-fitting to each arrival
+ // would move the camera on every beat, especially on narrow screens.
  const n=draft.tiles.length;
  for(let i=0;i<n;i++){
   const panel=face.children[i],k=n===1?0:i/(n-1);
   const [u,v]=model.front.userData.pieces[i].center;
-  const f=travel(.05+.1*k,1.4+.23*k,.5);
-  panel.position.set((u-showcase.center[0])*.22*f,(v-showcase.center[1])*.22*f,(.12+.35*k)*f);
+  const leave=ramp(.05+.1*k,.66)*(1-close);
+  const fan=.22*leave,depth=(165+42*k)*mmUnit*leave;
+  panel.position.set((u-center[0])*fan,(v-center[1])*fan,depth);
   if(ring>.035)panel.material.mount=[100,100]
  }
  const portrait=clamp((1.24-W/H)/.64,0,1);
- const yaw=mix(-1.02,-.48,portrait)+.095*sin((a-1)*1.8);
- const pitch=mix(.35,.89,portrait);
+ const glance=ramp(.84,cues.back-.84);
+ const yaw=mix(-1.07,-.51,portrait)+.075*glance+.16*backing;
+ const pitch=mix(.35,.89,portrait)-.09*backing;
  const from=start.rot.y+tau*Math.round((yaw-start.rot.y)/tau);
  // The next beat begins with the assembled object in exactly this pose.
  turnPose(0);
  board.rotation.y=mix(yaw,board.rotation.y,close);
  board.rotation.x=mix(pitch,board.rotation.x,close);
- board.rotation.z=-.036*fan;
- fitAssembly(1-close);
- blendBoard({...start,rot:{...start.rot,y:from}},open)
+ board.rotation.z=-.036*open*(1-backing);
+ blendBoard({...start,rot:{...start.rot,y:from}},open);
+ fitAssembly(ramp(0,.34)*(1-close));
+ for(let i=0;i<n;i++){
+  const t=(a-cues.panels-i*cues.beat)/cues.flight;
+  if(t<=0)break;
+  // Align the cut edges before the last approach along the board normal.
+  const p=face.children[i].position,fan=1-ease(t/.8);
+  p.set(p.x*fan,p.y*fan,p.z*(1-ease(t)))
+ }
 }
 // A few points on the outside of each tube are enough to frame the entire
 // assembly, even if a panel is very narrow or the mount is far off centre.
@@ -3749,7 +3767,7 @@ function turnPose(time){
 function showFrame(dt){
  const s=showcase;
  s.time+=dt;
- const time=reduced?s.time:s.time-buildTime;
+ const time=reduced?s.time:s.time-s.cues.end;
  if(s.model){
   if(time<0)assemblePose(s.time);
   else{s.model.spread(0);turnPose(time)}
