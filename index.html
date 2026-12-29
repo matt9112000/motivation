@@ -161,31 +161,40 @@ body[data-view=game] #stage{cursor:crosshair}
 body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,#score,#gameExport){display:none}
 #openingBack{position:fixed;top:max(2.5vh,14px,env(safe-area-inset-top));left:4vw;min-height:38px;z-index:4;font-size:13px}
 
-/* One shot, two ways to keep it. The surrounding stage stays tappable. */
-body:not([data-view=result]) #result,body:is([data-view=result],[data-view=celebrate]) .studio,body[data-view=celebrate] #back{display:none}
-body:is([data-view=result],[data-view=celebrate]) #stage{cursor:pointer}
-#result{position:fixed;bottom:max(6dvh,calc(12px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
-#result h2{font-size:clamp(18px,2.5vh,24px);font-weight:600;margin:0 0 17px;line-height:1.2;letter-spacing:.02em}
-#result>div,#result button{display:flex;align-items:center;justify-content:center;gap:8px}
-#result button{pointer-events:auto;padding:0 20px;font-weight:600;border-radius:27px;height:47px;font-size:14px}
-#result svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
-#editShot{background:#ececef}
-#useShot svg{width:19px;height:19px}
-#cutHint{font-size:12px;color:var(--soft);line-height:1.2;margin-bottom:4px}
-#shuffle{touch-action:none;cursor:grab;display:flex;height:50px;align-items:center;gap:11px;font-size:15px;font-weight:600;padding:0 17px 0 12px;background:#fff;border:1px solid #dadbdf;border-radius:30px;box-shadow:0 3px 8px #15162006}
-#shuffle svg{height:16px;width:16px}
-#shuffle .lever{display:block;position:relative;width:15px;height:29px;border-radius:18px;background:#e4e5e8;box-shadow:inset 0 1px 3px #1112}
-#shuffle .lever i{display:block;position:absolute;left:-1px;top:-3px;transform:translateY(var(--pull,0));height:17px;width:17px;border-radius:50%;background:radial-gradient(circle at 34% 20%,#fff 0%,#dadee2 15%,#979ba0 45%,#2e2d32 53%,#36383c 63%,#c8c9cb 88%,#242528);box-shadow:0 1px 3px #15162030}
-#shuffle[data-pulling=yes]{cursor:grabbing;color:var(--blue)}
-@media(hover:hover){#shuffle:hover,#editShot:hover{color:var(--blue)}}
-@media(prefers-reduced-motion:no-preference){
- #result{animation:settlePrompt .32s .18s both}
- @keyframes settlePrompt{from{opacity:0;translate:0 12px}}
+/* Keep one control at the same point as the shot becomes a design. */
+body:not([data-view=result]) #result,body:is([data-view=result],[data-view=celebrate]) .studio,body[data-view=celebrate] #back,
+body[data-view=shape] #work nav,body[data-view=shape] #export,body[data-view=shape] #undo:disabled{display:none}
+body:is([data-view=result],[data-view=shape],[data-view=celebrate]) #stage{cursor:pointer}
+body[data-view=shape] #stage:active{cursor:grabbing}
+#stage[role=button]:focus-visible{outline:2px solid var(--blue);outline-offset:-5px}
+body[data-view=shape] #work,#result{
+ position:fixed;left:50%;right:auto;top:auto;bottom:max(7dvh,calc(18px + env(safe-area-inset-bottom)));transform:translateX(-50%);
+ display:block;width:max-content;height:auto;max-height:none;overflow:visible;pointer-events:none
 }
+body[data-view=shape] #work .shape{margin:0}
+.solo{
+ width:clamp(54px,7.4dvh,62px);aspect-ratio:1;background:var(--ink);color:white;display:grid;place-items:center;
+ border-radius:50%;pointer-events:auto;transition:transform .22s cubic-bezier(.3,1.55,.4,1),background .18s
+}
+.solo svg,#shuffle svg{width:45%;height:45%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#useShot svg{width:50%;height:50%;stroke-width:2.15}
+#shuffle{touch-action:none;transform:translateY(var(--pull,0))}
+#shuffle[data-pulling=yes]{cursor:grabbing;background:var(--blue);transform:translateY(var(--pull,0)) scale(.93);transition-duration:.06s}
+#useShot:active{transform:scale(.92)}
+#cutHint{font-size:12px;color:var(--soft);line-height:1.2;margin-bottom:4px}
+@media(hover:hover){
+ .solo:enabled:hover{background:var(--blue)}
+ #shuffle:enabled:hover{cursor:grab}
+}
+@media(prefers-reduced-motion:no-preference){
+ #result,body[data-view=shape] #work,body[data-view=edit] #work{animation:settlePrompt .26s .08s both}
+ #result{animation-delay:.21s}
+ @keyframes settlePrompt{from{opacity:0;translate:0 10px}}
+}
+@media(prefers-reduced-motion:reduce){.solo,#shuffle[data-pulling=yes]{transition:none}}
 @media(max-height:600px){
- #result{bottom:max(3dvh,env(safe-area-inset-bottom))}
- #result h2{font-size:16px;margin-bottom:9px}
- #result button{min-height:38px;height:38px}
+ body[data-view=shape] #work,#result{bottom:max(3dvh,env(safe-area-inset-bottom))}
+ .solo{width:48px}
  #cutHint{margin:0}
 }
 @media(max-height:440px) and (orientation:landscape){#cutHint{display:none}}
@@ -461,13 +470,9 @@ body:is([data-view=result],[data-view=celebrate]) #stage{cursor:pointer}
 <button id="gameExport" class="pill">下載　↓</button>
 <button id="replayShot" class="pill">往上滑投籃 ↑</button>
 </div>
-<section id="result" aria-labelledby="resultTitle">
- <h2 id="resultTitle">就用這一款？</h2>
- <div>
-  <button id="useShot" class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>直接生成</button>
-  <button id="editShot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4m-9 11H4v-6L16 2a1.5 1.5 0 0 1 2 0l4 4a1.5 1.5 0 0 1 0 2Z"/></svg>客製化</button>
- </div>
-</section>
+<div id="result">
+ <button id="useShot" class="solo" aria-label="直接生成並試投"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></button>
+</div>
 <div class="studio">
 <header>
  <button id="undo" class="icon" title="復原" aria-label="復原"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
@@ -475,9 +480,11 @@ body:is([data-view=result],[data-view=celebrate]) #stage{cursor:pointer}
 </header>
 <section id="work" aria-label="客製化">
  <div class="shape tool-row">
-  <button id="shuffle" aria-label="隨意生成" title="點一下或下拉換版型">
-   <span class="lever" aria-hidden="true"><i></i></span>隨意生成
-   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-5-5 5 5 5-5"/></svg>
+  <button id="shuffle" class="solo" aria-label="隨意生成" title="隨意生成 · 點一下或下拉換版型">
+   <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M2.5 6h2.4c2.6 0 3.9 1.7 5.1 3.5m4 5c1.2 1.8 2.5 3.5 5.1 3.5h2.4m-3.4-3.4 3.4 3.4-3.4 3.4"/>
+    <path d="M2.5 18h2.4C11.4 18 12.6 6 19.1 6h2.4m-3.4-3.4L21.5 6l-3.4 3.4"/>
+   </svg>
   </button>
  </div>
  <div id="pieces" class="tool-row" aria-label="選擇板片" role="group"></div>
@@ -535,7 +542,7 @@ body:is([data-view=result],[data-view=celebrate]) #stage{cursor:pointer}
 <details id="outDetails">
 <summary>作品規格與吊掛<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></summary>
 <div id="spec"></div>
-<p>桌布固定以正面呈現，每次下載會重新排列地板圖案。</p>
+<p>手機桌布保留籃板正面與柔和陰影，上下留白。</p>
 <p>切割圖按板厚分開，不含鑽孔。送廠試切前請確認實際五金。</p>
 <p>固定片暫抓 60 × 60 mm，四周各留 15 mm。中心只開放在木板估計重心左右各 22% 板寬、上下各 28% 板高內。這些是打樣限制，未經載重測試。</p>
 <p>以同質木材的面積與板厚估計板心，未計入籃框、背架與五金。左右偏移會改變兩端受力，框體向前伸也會拉動牆面固定件。</p>
@@ -583,6 +590,20 @@ in vec3 eyePoint;
 in vec3 eyeNormal;
 uniform vec3 tint;
 uniform vec2 mount;
+// Alternating site equation and pigment. Each endpoint has at most seven sites.
+uniform vec3 inkA[14],inkB[14];
+uniform ivec2 sites;
+uniform vec4 wash;
+vec3 pigment(vec3 field[14],int count,vec2 p){
+ float score=-1.0e8;
+ vec3 color=vec3(0.);
+ for(int i=0;i<7;i++){
+  if(i>=count)break;
+  float next=dot(field[i*2],vec3(p,1.));
+  if(next>score){color=field[i*2+1];score=next;}
+ }
+ return color;
+}
 uniform float opacity;
 uniform float grain;
 uniform float exposure;
@@ -660,7 +681,14 @@ void main(){
  }
  else if(finishId==10)light*=.91+.11*sat(dot(localPoint,localPoint)*2.);
  else if(finishId==11)light*=.52+.49*sat(.58+Y)-.26*sat(-n.x*X-n.z*Z);
- vec3 rgb=tint*light+vec3(spec,spec,spec+4.*max(0.,1.-light));
+ vec3 paint=tint;
+ if((finishId==3||finishId==12)&&sites.x>0){
+  float u=smoothstep(.25,.75,wash.z-dot(wash.xy,localPoint.xy-vec2(0.,.69)));
+  vec3 a=pigment(inkA,sites.x,localPoint.xy);
+  vec3 b=pigment(inkB,sites.y,localPoint.xy);
+  paint=mix(mix(a,b,u),tint,smoothstep(0.,1.,wash.w));
+ }
+ vec3 rgb=paint*light+vec3(spec,spec,spec+4.*max(0.,1.-light));
  shade=vec4(mix(vec3(28,33,39),rgb,exposure)/255.,opacity);
 }`;
 const finishes=['','chrome','glass','board','floor','wall','lamp','wood','cloth','leather','paper','bin','edge','polished','rim'];
@@ -679,7 +707,7 @@ function setup(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  const locations={};
- for(const key of ['viewModel','projection','rounded','tint','exposure','finishId','grain','opacity','mount'])locations[key]=gl.getUniformLocation(program,key);
+ for(const key of ['viewModel','projection','rounded','tint','exposure','finishId','grain','opacity','mount','sites','wash','inkA[0]','inkB[0]'])locations[key]=gl.getUniformLocation(program,key);
  const loc=locations,cache=new WeakMap(),matrix=new Float32Array(16);
  // One shared atlas for the projected floor and rear windows.
  const texture=gl.createTexture();
@@ -688,7 +716,7 @@ function setup(){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.uniform1i(gl.getUniformLocation(program,'nightAtlas'),0);
- let uploaded=null,lost=false;
+ let uploaded=null,lost=false,uploadedWash=null;
  surface.addEventListener('webglcontextlost',()=>{lost=true});
  function upload(g,normalFn){
  const vao=gl.createVertexArray(),buffers=[];
@@ -731,6 +759,16 @@ function setup(){
  gl.uniform1i(loc.rounded,g.cols&&!mat.flatShading?1:0);
  gl.uniform3f(loc.tint,c>>16,(c>>8)&255,c&255);
  gl.uniform1i(loc.finishId,finishes.indexOf(mat.finish));
+ if(mat.finish==='board'||mat.finish==='edge'){
+  const w=mat.wash;
+  if(w){
+   if(w!==uploadedWash){
+    gl.uniform3fv(loc['inkA[0]'],w.a);gl.uniform3fv(loc['inkB[0]'],w.b);
+    gl.uniform2i(loc.sites,w.a.length/6,w.b.length/6);uploadedWash=w
+   }
+   gl.uniform4f(loc.wash,w.direction[0],w.direction[1],w.u,w.settle)
+  }else if(uploadedWash){gl.uniform2i(loc.sites,0,0);uploadedWash=null}
+ }
  if(mat.finish==='board')gl.uniform2f(loc.mount,mat.mount?.[0]??0,mat.mount?.[1]??.255);
  gl.uniform1f(loc.grain,mat.grain??5);gl.uniform1f(loc.opacity,mat.opacity??1);
  gl.bindVertexArray(cache.get(g)||upload(g,normalFn));gl.drawElements(gl.TRIANGLES,g.faces.length,gl.UNSIGNED_INT,0)
@@ -902,6 +940,15 @@ function studio(x,y,z){
  light+=1.2*band(x+.54,95)*clamp(z*4+1)+.78*band(x-.78,160)+.87*band(y-.18,680)+.7*band(y+.24,860);
  return light*(1-.76*band(y+.04,150))
 }
+// Equivalent to the board finish in gpu.js on devices without WebGL2.
+function inkOffset(field,x,y){
+ let score=-1e8,best=0;
+ for(let i=0;i<field.length;i+=6){
+  const value=x*field[i]+y*field[i+1]+field[i+2];
+  if(value>score){score=value;best=i+3}
+ }
+ return best
+}
 class Renderer{
  constructor({canvas}){this.c=canvas;this.ctx=canvas.getContext('2d');this.autoClear=true;this.ratio=1;last=this;
  try{this.hw=AcceleratedStage.setup()}catch(err){console.warn(err);this.hw=null}}
@@ -998,7 +1045,7 @@ class Renderer{
  let bx=v[b]-v[a],by=v[b+1]-v[a+1],bz=v[b+2]-v[a+2],dx=v[d]-v[a],dy=v[d+1]-v[a+1],dz=v[d+2]-v[a+2];
  let nx=by*dz-bz*dy,ny=bz*dx-bx*dz,nz=bx*dy-by*dx;
  const l=(det<0?1:-1)/Math.sqrt(nx*nx+ny*ny+nz*nz);nx*=l;ny*=l;nz*=l;
- const R=c>>16,G=(c>>8)&255,B=c&255;
+ const R=c>>16,G=(c>>8)&255,B=c&255,wash=mat.wash;
  const ia=(s-y)/det,ib=(y-t)/det,ja=(x-r)/det,jb=(u-x)/det;
  const za=v[a+5],zb=v[b+5]-za,zd=v[d+5]-za;
  const grain=mat.grain??5,mountX=mat.mount?.[0]??0,mountY=mat.mount?.[1]??.255;
@@ -1017,12 +1064,23 @@ class Renderer{
  let lum=.36+.53*max(0,-.54*nx+.63*ny+.56*nz)+.14*(ny+1)+.19*max(0,.87*nx+.24*ny-.41*nz);
  let lobe=max(0,-.29*nx+.36*ny+.887*nz);lobe*=lobe;lobe*=lobe;lobe*=lobe;
  let spec=18*lobe*lobe+grain*noise[(col&255)+((row&255)<<8)];
+ let red=R,green=G,blue=B;
  if(kind==='chrome'||kind==='glass'){
  let U=(this.w*.5-col)/this.f,V=(row-this.h*.5)/this.f,M=1/Math.sqrt(1+U*U+V*V);
  let k=2*(nx*U+ny*V+nz),ref=studio((k*nx-U)*M,(k*ny-V)*M,(k*nz-1)*M);
  if(kind==='chrome'){lum=ref;spec+=14*ref}else{lum=.42*lum+.38*ref;spec+=ref*ref*40+36*(1-nz)}
  }else if(kind){
  const X=(v[a+9]*w+v[b+9]*h+v[d+9]*g)/z,Y=(v[a+10]*w+v[b+10]*h+v[d+10]*g)/z,Z=(v[a+11]*w+v[b+11]*h+v[d+11]*g)/z;
+ if(wash){
+  const {a,b,u,direction,settle}=wash;
+  const i=inkOffset(a,X,Y),j=inkOffset(b,X,Y);
+  const t=clamp((u-.25-direction[0]*X-direction[1]*(Y-.69))*2);
+  const fade=t*t*(3-2*t),rem=settle*settle*(3-2*settle);
+  const one=(1-rem)*(1-fade),two=(1-rem)*fade;
+  red=a[i]*one+b[j]*two+R*rem;
+  green=a[i+1]*one+b[j+1]*two+G*rem;
+  blue=a[i+2]*one+b[j+2]*two+B*rem
+ }
  if(kind==='board'){
  lum=.66+.375*lum+.018*Y-.012*X;
  spec+=17*band(X+.57*Y+1.35-2.9*nx,3.2)+7*band(Y-.4*X-.5,6);
@@ -1075,7 +1133,7 @@ class Renderer{
  else if(kind==='paper')lum*=.91+.11*clamp((X*X+Y*Y+Z*Z)*2);
  else if(kind==='bin')lum*=.52+.49*clamp(.58+Y)-.26*clamp(-nx*X-nz*Z)
  }
- const rr=max(0,R*lum+spec),gg=max(0,G*lum+spec),bb=max(0,B*lum+spec+4*max(0,1-lum));
+ const rr=max(0,red*lum+spec),gg=max(0,green*lum+spec),bb=max(0,blue*lum+spec+4*max(0,1-lum));
  this.z[i]=z;if(id)this.pick[i]=id;
  if(alpha===1)this.buf[i]=pixel(rr,gg,bb);
  else{const old=this.buf[i],k=1-alpha;this.buf[i]=pixel(rr*alpha+(old&255)*k,gg*alpha+((old>>8)&255)*k,bb*alpha+((old>>16)&255)*k)}
@@ -1429,17 +1487,12 @@ function shapeTween(a,b){
  })
  }
 }
-// Four planar gestures, each with its own direction and cadence. Paint fronts
-// traverse the silhouette without dissolving the pigments into one another.
+// Four planar gestures, each with its own direction and cadence.
 function exhibitTween(from,to,step=0,strength=1){
  const shape=shapeTween(from.points,to.points),kind=step%4;
- const colors=from.colors.slice(0,from.seeds.length).concat(to.colors.slice(0,to.seeds.length));
- const passes=[
-  (x,y)=>x+.35*y,
-  (x,y)=>1.8*(.7-y),
-  (x,y)=>Math.hypot(x,y-.7)*2-2,
-  (x,y)=>y-.7-x
- ];
+ // Switch the *cut layout* once. The two stable paint fields are mixed
+ // continuously on the same surface, independently of the joint limits.
+ const direction=[[.066,.028],[.012,-.103],[-.074,.021],[.053,-.063]][kind];
  return u=>{
  if(u<=0)return from;
  if(u>=1)return to;
@@ -1454,16 +1507,8 @@ function exhibitTween(from,to,step=0,strength=1){
  default:return [x-.32*beat*h,.255+h+.16*beat*x]
  }
  });
- const pass=passes[kind],s=ease((u-.09)/.84),swell=sin(PI*s);
- const flow=(list,enter)=>list.map(([x,y],i)=>{
- const along=pass(x,y),delay=.255*along+.22*sin(3.8*i);
- const t=clamp(s-.14*delay*swell,0,1);
- const w=enter?-17*(1-t)**4:-17*t**4;
- const sign=enter?-1:1,travel=sign*swell;
- const dx=[.47,0,x*.22,-.57][kind],dy=[.11,-.53,(y-.68)*.29,.29][kind];
- return [x+dx*travel,y+dy*travel,w]
- });
- return {...to,points,seeds:flow(from.seeds,false).concat(flow(to.seeds,true)),colors}
+ const layout=u<.5?from:to;
+ return {...layout,points,wash:{from,to,direction,u}}
  }
 }
 
@@ -2329,267 +2374,6 @@ const motBrush=(()=>{
  return points
 })();
 
-// Cache once per camera pose. All corners, vinyl graphics, lighting,
-// baseboards and floor joints share the same eye point as the actual shot.
-function paintPlayRoom(ctx,w,h,seed,poster=false,pose,reveal=1){
- let state=seed>>>0;
- const rand=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
- const range=(a,b)=>a+(b-a)*rand();
- const choice=a=>a[Math.floor(rand()*a.length)];
- const wide=w/h>.85,dir=rand()<.5?1:-1;
- const distance=pose?.distance??7.9;
- const focal=pose?.focal??(1.37*h);
- const wallWidth=pose?.wallWidth??(w*distance/focal);
- const project=pose?.world??(([x,y,z])=>{
- const k=focal/(distance-z);return [w*.5+x*k,h*(poster?.414:.437)+(1.65-y)*k]
- });
- const screen=(x,y,z)=>{
- const p=project([x,y,z]);
- return [p[0]*w/(pose?.width||w),p[1]*h/(pose?.height||h)]
- };
- const half=wallWidth*(poster?.405:wide?.331:.365),near=distance*.61;
- const roof=poster?3.655:3.37,trim=poster?.056:.083;
- const unit=Math.min(w,h),floorY=screen(0,0,0)[1];
- const back=(x,y)=>screen(x,y,0);
- const deck=(x,z)=>screen(x,0,z);
- const lid=(x,z)=>screen(x,roof,z);
- const side=sign=>(z,y)=>screen(sign*half,y,z);
- const outline=(points)=>{
- ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath()
- };
- const quad=(map,l,b,r,t)=>[map(l,b),map(r,b),map(r,t),map(l,t)];
- function slab(map,l,b,r,t,paint){
- outline(quad(map,l,b,r,t));ctx.fillStyle=paint;ctx.fill()
- }
- function wash(fill){
- ctx.fillStyle=fill;ctx.fillRect(0,0,w,h)
- }
- function grad(a,b,...stops){
- const g=ctx.createLinearGradient(...a,...b);
- stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g
- }
- function edge(a,b,d,colors){
- const x=b[0]-a[0],y=b[1]-a[1],k=d/Math.hypot(x,y);
- wash(grad(a,[a[0]-y*k,a[1]+x*k],...colors))
- }
- function face(points,paint){
- ctx.save();outline(points);ctx.fillStyle=paint;ctx.fill();ctx.clip()
- }
- function seam(a,b,color,width){
- ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
- }
- // Print on a flat sheet in metres. Each vertex goes through the same
- // perspective projection, including when a sticker folds over a corner.
- function stamp(map,type,x,y,size,turn,paint){
- const [index,...loops]=type==='blue'?[null,motBrush]:
- type<7?motGlyphs[type]:[paint,floorCuts[type-7]];
- // Use unfolded print coordinates, including across the corner. An
- // independent clock for each stroke must never advance the layout RNG.
- const start=.33*(.5+.5*sin(x*18.5+y*13+turn*4.5));
- const u=clamp((reveal-start)/.67,0,1);
- if(!u)return;
- const c=cos(turn)*size,s=sin(turn)*size;
- const origin=map(x,y),end=map(x,y+.02);
- const px=Math.min(5,Math.hypot(end[0]-origin[0],end[1]-origin[1])*50*size*.008);
- for(let i=0;i<loops.length;i++){
- const local=([a,b])=>map(x+a*c-b*s,y-a*s-b*c);
- const pts=loops[i].map(local);
- if(u<1){
- // Trim each contour by length and sweep a curved front across its fill.
- ctx.save();ctx.strokeStyle=type==='blue'?'#172bfa':'#ef78fb';
- ctx.lineWidth=Math.max(1,px);ctx.lineJoin='round';
- inkContour(pts)(ctx,ease(Math.min(1,u*1.48)));ctx.stroke();
- if(u<=.2){ctx.restore();continue}
- const edge=mix(-1.31,1.32,ease((u-.2)/.8));
- ctx.beginPath();ctx.moveTo(...local([-1.4,-1]));
- ctx.lineTo(...local([edge,-1]));
- ctx.bezierCurveTo(...local([edge+.52,-.24]),...local([edge-.58,.4]),...local([edge,1]));
- ctx.lineTo(...local([-1.4,1]));ctx.closePath();ctx.clip()
- }
- outline(pts);
- ctx.fillStyle=type==='blue'?'#172bfa':i&&type!==3?'#e2cee1':palette[index];
- ctx.fill();
- if(type!=='blue'){
- ctx.strokeStyle='#ef78fb';ctx.lineWidth=Math.max(.45,px);ctx.lineJoin='miter';ctx.miterLimit=3;ctx.stroke()
- }
- if(u<1)ctx.restore()
- }
- }
- const clear=poster?.395*wallWidth:Math.min(wallWidth*.222,1.36);
- const glyph=()=>choice([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
- const color=()=>choice([0,1,2,3,4,5]);
- const inks=[0,1,2,3,4,5,6];
- function groupPrint(map,x,y,size,n,angle){
- const type=choice(inks);
- for(let i=0;i<n;i++){
- const u=(i-n*.47)/n*size*1.53,dy=range(-.31,.31)*size;
- stamp(map,i===0?type:glyph(),x+cos(angle)*u-sin(angle)*dy,
- y+sin(angle)*u+cos(angle)*dy,range(.36,.87)*size,range(-2.44,2.44),color())
- }
- }
- const cache=new Map();
- function corner(sign,sidePlane){
- // A continuous wrap around the vertical reveal. Each pair uses a single
- // seed and the same unfolded coordinates but clips to its own wall.
- if(cache.has(sign))state=cache.get(sign);else cache.set(sign,state);
- const map=(u,y)=>sidePlane?side(sign)(u,y):back(sign*(u+half),y);
- const space=Math.max(.18,half-clear);
- const size=Math.min(1.36,space*1.05),sgn=dir*sign;
- if(!poster){
- const bottom=range(.32,.62),top=range(2.57,2.95);
- groupPrint(map,-.19*space,bottom,size,8,sgn*.54);
- groupPrint(map,.05*size,top,size*.86,6,sgn*-.67);
- stamp(map,choice([2,3,4,5,6]),-.24*space,1.59+sgn*.33,size*1.14,range(-1.8,1.8),color());
- if(sgn===1)stamp(map,'blue',-.24*space,2.49,size*1.54,range(-.92,.41));
- else stamp(map,'blue',-.24*space,.98,size*1.5,range(-.52,.32));
- for(let j=0;j<9;j++)stamp(map,glyph(),range(-.71,.46)*space,range(.17,3.17),size*range(.125,.38),range(-1.55,1.55),color());
- groupPrint(map,-.72*space,.23,size*.59,4,range(-.34,.34));
- stamp(map,choice(inks),-.56*space,range(1.22,1.74),size*.45,range(-.98,.98),color())
- }else{
- groupPrint(map,-.08,.31,.71,9,.24);
- stamp(map,'blue',.013,.36,.63,-.58)
- }
- const reach=distance*(1-2*half/wallWidth);
- const size2=poster?.61:1.04;
- for(let j=0;j<5;j++){
- const z=.06+reach*range(.15,1.32),y=range(.14,poster?1.72:2.85);
- groupPrint(map,z,y,size2*range(.58,1.35),5,range(-1.1,1.1))
- }
- stamp(map,'blue',reach*.73,sgn===1?.48:poster?1.82:2.34,size2*1.6,.4*sgn);
- stamp(map,choice(inks),reach*.55,1.12,size2*1.12,-sgn*.5)
- }
- function base(map,start,end){
- slab(map,start,0,end,trim,grad(map(0,0),map(0,trim),'#cccbd0','#edecec'));
- slab(map,start,trim,end,trim+.012,'#76757a');
- slab(map,start,.01,end,.021,'#e1dfe1');
- seam(map(start,trim-.002),map(end,trim-.002),'#ffffffb8',unit*.0017)
- }
- function shadowEdge(a,b,dist,alpha=1){
- ctx.save();ctx.globalAlpha=alpha;
- edge(a,b,dist,['#2219314a','#342f461e','#2721370f','#29273f05','#29273f00']);ctx.restore()
- }
- // Cast the clerestory through the same three-dimensional rays on both
- // planes. Sampling small changes in direction creates a soft penumbra.
- function daylight(onFloor){
- const drop=4.11,offset=2.65;
- const cast=(z,y)=>{
- const t=onFloor?y/drop:z/offset;
- return screen(dir*half*(2*t-1),onFloor?0:y-drop*t,onFloor?z-offset*t:0)
- };
- const tint=onFloor?'#fffdf4':'#fffef8';
- ctx.save();ctx.fillStyle=tint;
- const steps=13,alpha=poster?.42:onFloor?.61:.66;
- ctx.globalAlpha=1-Math.pow(1-alpha,1/steps);
- for(let j=0;j<steps;j++){
- const a=j/steps*2*PI,u=.057*sin(a),v=.054*cos(a);
- for(let i=0;i<6;i++){
- const z=.27+i*.77+v;
- if(z>3.9)break;
- outline(quad(cast,z,2.72+u,z+.672,3.071+u));ctx.fill()
- }
- }
- ctx.restore()
- }
- function splitPlaster(map){
- if(poster)return;
- for(let x=1.16;x<half-.49;x+=1.18)for(const d of [-1,1]){
- seam(map(x*d,0),map(x*d,roof),'#58535224',unit*.00095);
- seam(map(x*d+.007,0),map(x*d+.007,roof),'#ffffffb9',unit*.00095)
- }
- }
- ctx.save();
- wash('#e9e8e6');
- // Ceiling plaster and two recessed skylights, with thin reveal shadows.
- face(quad(lid,-half,0,half,near),grad(lid(0,0),lid(0,near),'#d9d8d5','#f9f8f6'));
- shadowEdge(lid(half,0),lid(-half,0),h*.038);
- for(const sign of [-1,1]){
- const x=sign*half*.64,thick=Math.min(.069,half*.052);
- const glow=Math.min(.29,half*.19);
- // Feather along the true convergence lines of the track.
- for(let i=10;i>0;i--){
- const radius=glow*i*.1;
- slab(lid,x-radius,.09+.03*(10-i),x+radius,near,'#fffdf411')
- }
- slab(lid,x-thick,.44,x+thick,near,'#7e7e81');
- slab(lid,x-thick*.87,.47,x+thick*.87,near,'#fffcf5');
- for(let u=1.82;u<near;u+=1.65)slab(lid,x-thick,u,x+thick,u+.039,'#cacac8')
- }
- ctx.restore();
- // Back wall. Preserve the uncluttered central lane for aiming.
- face(quad(back,-half,0,half,roof),grad(back(-dir*half,roof),back(dir*half,0),'#e1dfdc','#ebeae8','#e3e2e2','#d2d2da'));
- for(const sign of [-1,1])corner(sign,false);
- splitPlaster(back);
- base(back,-half,half);
- shadowEdge(back(-half,0),back(-half,roof),unit*.075,.91);
- shadowEdge(back(half,roof),back(half,0),unit*.075,.91);
- shadowEdge(back(-half,roof),back(half,roof),h*.067,.92);
- shadowEdge(back(half,0),back(-half,0),h*.056);
- wash(grad(back(0,0),back(0,roof),'#29213414','#dfdef202','#ffffff09','#17133d0d'));
- daylight(false);
- ctx.restore();
- // Sidewalls are vertical planes, extending from the back wall to the eye.
- for(const sign of [-1,1]){
- const wall=side(sign),sun=sign*dir<0;
- face(quad(wall,0,0,near,roof),sun?'#e7e7ea':'#c0c1c5');
- corner(sign,true);base(wall,0,near);
- wash(grad(wall(0,1.6),wall(near*.65,1.6),...(sun?['#48465321','#f8f7fb03','#fff8ee38']:['#332c4237','#4344592b','#706a7a17'])));
- shadowEdge(wall(0,sign>0?0:roof),wall(0,sign>0?roof:0),unit*.075);
- shadowEdge(wall(sign>0?near:0,0),wall(sign>0?0:near,0),h*.05);
- shadowEdge(wall(sign>0?0:near,roof),wall(sign>0?near:0,roof),h*.06);
- // Clerestory glazing and a white sill sit above the vinyl.
- if(sun){
- const start=.23,end=distance*.56;
- slab(wall,start,2.68,end,3.1,'#878792');
- slab(wall,start+.07,2.718,end,3.07,grad(wall(start,3.07),wall(start,2.72),'#e2e6eb','#ffffff','#ffffff'));
- slab(wall,start+.025,2.68,start+.079,3.07,'#b8b6b6');
- for(let z=start+.64;z<end;z+=.77)slab(wall,z,2.693,z+.05,3.09,'#aaa9ab');
- slab(wall,start-.04,2.64,end,2.68,'#fdfcfd');
- slab(wall,start-.04,2.611,end,2.64,'#78738095');
- slab(wall,start-.05,2.25,end,2.615,grad(wall(start,2.615),wall(start,2.25),'#392d4a2f','#392d4a00'));
- wash(grad(wall(.4,3.5),wall(.4,1.4),'#fffdf342','#fffdf31c','#fffdf300'))
- }
- ctx.restore()
- }
- // Satin concrete floor. Keep the decals on the horizontal plane, with
- // perspective joints, skirting contact and reflected gallery light.
- face(quad(deck,-half,0,half,near),grad([0,floorY],[0,h],'#c8c7ca','#deddda','#eeedea','#f3f1ee'));
- for(const sign of [-1,1]){
- const radius=Math.min(1.4,half*.54),s=sign*dir;
- const step=distance*.465;
- for(let i=0;i<4;i++)groupPrint(deck,sign*half*range(.54,.98),step*(i+.24)*.26,radius*range(.74,1.17),6,range(-1.23,1.23));
- stamp(deck,'blue',sign*half*.66,step*(s===1?.54:.28),radius*1.5,range(-.36,.67));
- stamp(deck,choice(inks),sign*half*.48,step*.89,radius*1.16,range(-1.6,1.6),color())
- }
- for(let x=-half*.9;x<=half;x+=1.28)seam(deck(x,0),deck(x,near),'#4644592a',unit*.00091);
- for(let z=.87;z<near;z+=1.13)seam(deck(-half,z),deck(half,z),'#423c4926',unit*.00088);
- wash(grad([0,floorY],[0,h],'#574f702e','#ffffff0d','#ffffff03','#ffffff0f'));
- daylight(true);
- for(const s of [-1,1]){
- const center=.64*half*s,thick=Math.min(.36,half*.2);
- for(let i=1;i<=9;i++){
- const blur=thick*i/9;
- slab(deck,center-blur,0,center+blur,near,'#ffffff08')
- }
- }
- shadowEdge(deck(-half,0),deck(half,0),h*.045);
- shadowEdge(deck(-half,near),deck(-half,0),unit*.07);
- shadowEdge(deck(half,0),deck(half,near),unit*.07);
- ctx.restore();
- // A low-amplitude repeating aggregate gives plaster, vinyl and concrete
- // the same photographic grain. Generate at most one small tile per shot.
- if(ctx.createPattern&&typeof document!=='undefined'){
- const grain=document.createElement('canvas');grain.width=grain.height=149;
- const noise=grain.getContext('2d'),image=noise.createImageData(149,149),data=image.data;
- for(let i=0;i<data.length;i+=4){
- data[i]=data[i+1]=data[i+2]=rand()>.5?253:40;
- data[i+3]=rand()*7
- }
- noise.putImageData(image,0,0);
- const surface=ctx.createPattern(grain,'repeat');if(surface)wash(surface)
- }
- ctx.restore()
-}
-
 // The vinyl lives on one receding plane. Draw the source outlines in local
 // print coordinates and project each vertex, including the moving ink edge.
 const homeArtwork=(()=>{
@@ -2794,11 +2578,12 @@ function whiteStudio(ctx,w,h,mode,steps){
 
 // Make a new, front-facing product portrait. Use the shared shader program,
 // but render into a separate color/depth target so gameplay stays untouched.
-function renderWallpaper(d=draft,seed=Math.floor(Math.random()*4294967296)){
- const w=1440,h=3120,cy=Math.round(h*.444);
+function renderWallpaper(d=draft){
+ const w=1440,h=3120,cy=Math.round(h*.482);
  const paper=document.createElement('canvas');paper.width=w;paper.height=h;
  const ctx=paper.getContext('2d');
- paintPlayRoom(ctx,w,h,seed,true);
+ // A seamless, neutral field leaves both the clock and bottom controls clear.
+ ctx.fillStyle='#f8f8f8';ctx.fillRect(0,0,w,h);
  const target=Object.create(renderer),layer=document.createElement('canvas');
  target.c=layer;target.ctx=layer.getContext('2d');target.autoClear=true;
  target.setPixelRatio(1);target.setSize(w,w);
@@ -2827,7 +2612,7 @@ function renderWallpaper(d=draft,seed=Math.floor(Math.random()*4294967296)){
  const first=bounds();
  product.position.set(-(first.left+first.right)*11,(first.top+first.bottom)*11,0);
  const {left,top,right,bottom}=bounds();
- const focus=Math.min(.345*w/Math.max(-left,right),.145*h/Math.max(-top,bottom));
+ const focus=Math.min(.393*w/Math.max(-left,right),.152*h/Math.max(-top,bottom));
  camera.fov=360/PI*Math.atan(.5*w/focus);
  const y0=cy-w/2;
  const size=480;
@@ -2860,17 +2645,16 @@ function renderWallpaper(d=draft,seed=Math.floor(Math.random()*4294967296)){
  }
  pen.putImageData(image,0,0);ctx.drawImage(mask,x,y0+y,w,w)
  }
- const side=((Math.imul(1664525,seed)+1013904223)>>>0)<2147483648?1:-1;
  hardware.visible=false;target.render(scene,camera);
- shadow(side*21,42,35,.16);shadow(side*11,19,9,.23);shadow(0,7,4,.08);
+ shadow(12,38,34,.115);shadow(4,12,11,.085);
  ctx.drawImage(layer,0,y0);
  // Flatten only the hardware along the light vector to cast the actual
  // hook and strut silhouettes, then restore its original 3D transform.
  pieces.visible=false;hardware.visible=true;
  const p=hardware.position;
- hardware.matrix=()=>[1,0,side*.36,p.x,0,1,-.64,p.y,0,0,.03,p.z];
+ hardware.matrix=()=>[1,0,.24,p.x,0,1,-.49,p.y,0,0,.03,p.z];
  target.render(scene,camera);
- shadow(0,0,10,.19);
+ shadow(0,0,12,.14);
  delete hardware.matrix;
  target.render(scene,camera);ctx.drawImage(layer,0,y0);
  return paper
@@ -2920,6 +2704,11 @@ function view(v){
  arrival=null;
  if(mode==='game')gameExit();
  mode=v;document.body.dataset.view=v;document.body.dataset.cut='no';document.body.dataset.blocked='no';$('work').style.opacity=1;scene.background=null;stage.visible=true;drag=null;shapeMotion=null;turn=null;cutting=false;
+ const action=v==='result'?'編輯這塊籃板':v==='shape'?'選用這個版型，進入配色':'';
+ canvas.tabIndex=action?0:-1;
+ canvas.setAttribute?.('role',action?'button':'img');
+ canvas.setAttribute?.('aria-label',action||'MOTIVATION 3D 籃框與投擲場景');
+ canvas.title=v==='shape'?action:'';
  ball.visible=v==='home';preview(false);
  cam.position.set(0,0,10);cam.rotation.set(0,0,0);resize()
 }
@@ -2946,7 +2735,11 @@ function morph(dt){
  }
 }
 function layout(t){
- if(mode==='result'||mode==='celebrate'){heroLayout();return}
+ if(mode==='result'||mode==='shape'||mode==='celebrate'){
+  heroLayout();
+  if(mode==='shape')board.rotation.set(tilt,rot,0);
+  return
+ }
  const px=canvas.width/W;
  if(mode==='home'){
  const p=reduced?1:clamp(homeTime/1.14,0,1),rise=(1-clamp(p*1.45,0,1))**3;
@@ -3025,11 +2818,33 @@ function tick(ms){
 function currentShape(){
  const points=editableOutline(currently.points);
  try{validatePieces([tileShape(points,blankTile())]);return points}
- catch{return exhibitBase.points.map(p=>p.slice())}
+ catch{return draft.points}
+}
+// Keep the final pressure-adjusted paint sites, with no discarded slivers.
+// A site wins where 2px + 2qy + weight - p² - q² is largest.
+const inkFields=new WeakMap();
+function rememberInk(art,sites){
+ if(art.wash||inkFields.has(art))return;
+ const field=sites.map(({p:[x,y,w],color})=>{
+  const rgb=parseInt(palette[color].slice(1),16);
+  return [2*x,2*y,w-x*x-y*y,rgb>>16,(rgb>>8)&255,rgb&255]
+ });
+ inkFields.set(art,new Float32Array(field.flat()))
+}
+// Near the narrowest point of a squash the full plate may need to shift
+// a few millimetres. Try nearby positions before building an editor grid.
+function shotMount(plain,info){
+ const p=mountHome();
+ if(!mountCheck(plain,info,p))return p;
+ for(let mm=1;mm<=24;mm+=2)for(let i=0;i<12;i++){
+  const a=tau*i/12,q=[p[0]+mm*mmUnit*cos(a),p[1]+mm*mmUnit*sin(a)];
+  if(!mountCheck(plain,info,q))return q
+ }
+ return initialMount(plain)
 }
 function shotPattern(points,art){
  const plain={points,tiles:[blankTile()]},info=mountData(plain);
- const mount=mountCheck(plain,info,mountHome())?initialMount(plain):mountHome();
+ const mount=shotMount(plain,info);
  if(!mount)return null;
  const [x,y]=mount,r=(HOOP.plate/2+RULES.gap)*mmUnit+.0001;
  const sites=art.seeds.map(([u,v,w=0],i)=>({p:[u,v,w],color:art.colors[i]}));
@@ -3052,19 +2867,40 @@ function shotPattern(points,art){
   });
   if(!bad.length&&visible.length<=7){
    const result={points,mount,net:false,tiles:visible.map(i=>tiles[i])};
-   if(visible.length&&!mountCheck(result,mountData(result),mount))return result
+   // All panels share a thickness, so splitting preserves the mass center.
+   if(visible.length&&!mountCheck(result,info,mount)){
+    rememberInk(art,visible.map(i=>sites[i]));
+    return result
+   }
   }
   const candidates=(bad.some(i=>sites[i]!==host)?bad:visible).filter(i=>sites[i]!==host);
   if(!candidates.length)break;
   const discard=candidates.reduce((i,j)=>parts[i].area<=parts[j].area?i:j);
   sites.splice(discard,1)
  }
+ rememberInk(art,[host]);
  return {points,mount,net:false,tiles:[{...blankTile(),color:host.color}]}
+}
+// Only the transient finish changes. The physical mesh always matches the
+// editable draft and can enter collision detection on any animation frame.
+function crossInk({from,to,direction,u}){
+ for(const art of [from,to])if(!inkFields.has(art))shotPattern(art.points,art);
+ const a=inkFields.get(from),b=inkFields.get(to);
+ if(!a||!b)return;
+ const wash={a,b,direction,u,settle:0};
+ board.children[0].traverse(o=>{if(o.material)o.material.wash=wash})
+}
+function settleShotPaint(dt){
+ const wash=board.children[0].children[0]?.material.wash;
+ if(!wash)return;
+ wash.settle=Math.min(1,wash.settle+dt/.23);
+ if(wash.settle===1)board.children[0].traverse(o=>{if(o.material)delete o.material.wash})
 }
 function displayTarget(){
  const next=shotPattern(currentShape(),currently);
  if(!next)return;
  draft=next;repaint(board,draft);
+ if(currently.wash)crossInk(currently.wash);
  if(game?.opening){
   game.goal=[...draft.mount,HOOP.reach*mmUnit];
   game.frame.rim=game.frame.screen(game.goal)
@@ -3101,7 +2937,6 @@ function editShot(){
  shapeStep();
  if(!reduced)arrival={start,elapsed:.16}
 }
-$('editShot').onclick=editShot;
 $('useShot').onclick=()=>{if(mode==='result')finishDesign()};
 launcher.onpointerdown=e=>{if(e.button===undefined||e.button===0)openCourt(e)};
 launcher.onclick=()=>openCourt();
@@ -3120,6 +2955,7 @@ function boardPose(){
 }
 function startGame(opening=false){
  const start=boardPose(),ballStart={...ball.rotation};
+ if(!opening)start.floor=steps.floor==null?.58:steps.floor/canvas.height;
  const lift=ball.userData.lift||0;
  view('game');if(!opening)rebuild();ball.visible=true;document.body.dataset.opening=opening?'yes':'no';
  const tube=(draft.net?HOOP.singleTube:HOOP.tube)*mmUnit;
@@ -3335,11 +3171,12 @@ function gameFrame(dt){
  if(g.frame?.w!==W||g.frame.h!==H)gameCourt();
  const live=!reduced&&g.opening&&!g.shot;
  if(live)morph(dt);
+ else if(g.opening&&g.shot)settleShotPaint(dt);
  if(!live&&!dirty&&!g.paint&&g.enter===1&&!g.shot&&!g.reset)return;
  dirty=false;g.paint=false;g.time+=dt;
  // A fast swipe can release before the pullback is complete. Finish the
  // camera move early in flight, without jumping to its endpoint on press.
- g.enter=clamp(g.enter+dt/(g.shot?.21:.55),0,1);
+ g.enter=clamp(g.enter+dt/(g.shot?.21:g.opening?.55:.82),0,1);
  if(g.reset)g.reset=Math.max(0,g.reset-dt);
  for(let left=dt;left>0&&g.shot;left-=1/300)gameStep(Math.min(left,1/300));
  if(g.opening&&g.resolved!==undefined){finishOpening(g.resolved);return}
@@ -3369,13 +3206,16 @@ function gameFrame(dt){
  const height=Math.max(0,p[1]-f.floor);
  const shadowY=Math.min(ly,f.baseY+1.38*r);
  studioShadow(ctx,lx,mix(shadowY,f.baseY+1.19*r,carry),ls*g.radius*1.3,ls*g.radius*.2,rise*mix(.49/(1+.56*height),.36-.145*g.lift,carry));
- const boardShadow=mix(3.84*r,2.05*f.unit,alpha);
- studioShadow(ctx,W*.5,mix(.58,.545,alpha)*H,boardShadow,.115*boardShadow,.105*(g.opening?1:alpha));
+ const boardShadow=mix(g.opening?3.84*r:Math.min(W*.275,H*.33),2.05*f.unit,alpha);
+ const depth=g.opening?.115*boardShadow:mix(.039*H,.115*boardShadow,alpha);
+ studioShadow(ctx,W*.5,mix(g.opening?.58:start.floor,.545,alpha)*H,boardShadow,depth,g.opening?.105:mix(.125,.105,alpha));
  ctx.restore();
  ctx.save();ctx.globalCompositeOperation='destination-over';
  if(carry>0){
   ctx.globalAlpha=carry;
   homeArtwork.paint(ctx,canvas.width,canvas.height,homeTime+g.time);
+ }else if(!g.opening&&alpha<1){
+  ctx.globalAlpha=1-alpha;ctx.fillStyle='#fafafa';ctx.fillRect(0,0,canvas.width,canvas.height);
  }
  ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()
 }
@@ -3438,22 +3278,24 @@ function randomize(){
  const start=draft.mount;remember();part=0;draft=fresh;
  if(!reduced){
   shapeMotion={frame:spinShapes(before,fresh.points),elapsed:0,start};
-  shuffle.querySelector?.('.lever i')?.animate?.([
-   {transform:'translateY(0)'},{transform:'translateY(18px)',offset:.32},
-   {transform:'translateY(-2px)',offset:.78},{transform:'translateY(0)'}
-  ],{duration:330,easing:'ease-out'})
+  // Exchange the two arrows as the silhouettes shuffle.
+  shuffle.querySelector?.('svg')?.animate?.([
+   {transform:'rotate(0) scale(1)'},{transform:'rotate(95deg) scale(.74)',offset:.38},
+   {transform:'rotate(193deg) scale(1.05)',offset:.79},{transform:'rotate(180deg) scale(1)'}
+  ],{duration:480,easing:'ease-out'})
  }
  scanBoard();controls(reduced)
 }
 
 // The captured board and the final turntable both use the real assembly.
 function heroLayout(){
- const [l,r]=extent(draft.points,0),[b,u]=extent(draft.points,1),ratio=canvas.width/W;
- const result=mode==='result',short=H<520;
+ const points=shapeMotion?board.userData.outline:draft.points;
+ const [l,r]=extent(points,0),[b,u]=extent(points,1),ratio=canvas.width/W;
+ const result=mode==='result'||mode==='shape',short=H<520;
  const head=result?(short?38:65):0;
- const foot=result?(short?88:Math.min(180,H*.233)):0;
- const h=H-head-foot,mid=head+h*(result?.46:.468);
- const size=Math.min((small?.78:.69)*W/(r-l),h*.74/(u-b),H*(result?.184:.195));
+ const foot=result?(short?78:Math.min(145,H*.175)):0;
+ const h=H-head-foot,mid=head+h*(result?.48:.468);
+ const size=Math.min((small?.81:.69)*W/(r-l),h*.74/(u-b),H*(result?.184:.195));
  place(board,W/2,mid+size*(u+b)*.5,size);
  board.rotation.set(.17,-.115,0);
  steps={x:canvas.width/2,floor:ratio*(mid+size*(u-b)*.56)}
@@ -3472,38 +3314,70 @@ function finishDesign(){
  if(cutting)cancelCut();
  if(shapeMotion){shapeMotion=null;repaint(board,draft)}
  feedback();
- showcase={start:boardPose(),time:0};
+ showcase={start:boardPose(),time:0,bounds:showBounds()};
  view('celebrate');layout(0);showFrame(0)
 }
 function enterTrial(){
  if(mode!=='celebrate')return;
+ // Tapping through the turn should take the short way back to the court.
+ board.rotation.y-=tau*Math.round(board.rotation.y/tau);
  showcase=null;startGame()
+}
+// A few points on the outside of each tube are enough to frame the entire
+// assembly, even if a panel is very narrow or the mount is far off centre.
+function showBounds(){
+ const [x,y]=draft.mount,z=board.userData.lift+HOOP.reach*mmUnit;
+ const points=draft.points.map(([u,v])=>[u,v,.5*CM]);
+ const radius=(HOOP.inner/2+HOOP.tube)*mmUnit;
+ for(const roll of draft.net?[0]:[-PI/9,PI/9])for(let i=0;i<24;i++){
+  const a=tau*i/24;
+  points.push([x+radius*cos(a)*cos(roll),y+radius*cos(a)*sin(roll),z+radius*sin(a)])
+ }
+ return points
+}
+// Use the four sides of the perspective frustum to limit the dolly and pan
+// without cutting off the rim. Reserve a little more space below for the mark.
+function rimDetail(push,rock,open){
+ const m=board.matrix(),p=board.position,focal=cam.position.z/scale;
+ const w=.464*W/focal,top=.433*H/focal,bottom=(.438-.15*push)*H/focal;
+ let L=-Infinity,R=L,B=L,U=L;
+ for(const [u,v,t] of showcase.bounds){
+  const x=m[0]*u+m[1]*v+m[2]*t,y=m[4]*u+m[5]*v+m[6]*t,z=m[8]*u+m[9]*v+m[10]*t;
+  L=Math.max(L,w*z-x);R=Math.max(R,w*z+x);
+  B=Math.max(B,bottom*z-y);U=Math.max(U,top*z+y)
+ }
+ const distance=Math.max((L+R)/(2*w),(B+U)/(top+bottom),cam.position.z-push*(3.53+.1*rock));
+ const [x,y]=draft.mount,z=board.userData.lift+HOOP.reach*mmUnit;
+ const dx=m[0]*x+m[1]*y+m[2]*z,dy=m[4]*x+m[5]*y+m[6]*z;
+ p.x=mix(p.x,clamp(mix(p.x,-dx,.39*push),L-distance*w,distance*w-R),open);
+ p.y=mix(p.y,clamp(mix(p.y,-dy,.35*push),B-distance*bottom,distance*top-U),open);
+ p.z=mix(p.z,cam.position.z-distance,open)
 }
 function showFrame(dt){
  const s=showcase;
  s.time+=dt;
  const a=s.time;
  if(!reduced){
-  const u=ease(a/1.28),open=ease(a/.35),lift=sin(PI*u);
+  const u=ease(a/2.45),open=ease(a/.48),lift=sin(PI*u);
+  const push=ease((a-1.97)/.66),settle=ease((a-2.39)/.81);
+  const rock=sin(tau*settle)*(1-settle);
   blendBoard(s.start,open);
-  board.rotation.y=mix(s.start.rot.y,-.075,u)+tau*u;
-  board.rotation.x+=.17*lift;
-  board.rotation.z=-.072*sin(tau*u);
-  board.position.y+=H*scale*(.041*lift+.012*sin(PI*4*u));
-  const swing=1-.095*lift+.066*sin(PI*ease((a-1.08)/.36));
-  // Keep the projecting rim in frame as it turns edge-on on narrow screens.
-  const half=Math.abs(draft.mount[0])+HOOP.inner*mmUnit*.5;
-  const reach=(HOOP.reach+HOOP.inner*.5+HOOP.tube)*mmUnit;
-  const span=half*Math.abs(cos(board.rotation.y))+reach*Math.abs(sin(board.rotation.y));
-  board.scale.setScalar(Math.min(board.scale.x*swing,W*scale*.415/span+board.scale.x*(1-open)));
-  if(u>=1)board.rotation.y=-.075
+  board.rotation.y=mix(s.start.rot.y,-.17,u)+tau*u+.13*rock;
+  board.rotation.x+=.105*lift+.12*push+.041*rock;
+  board.rotation.z+=-.035*sin(tau*u)-.037*rock;
+  board.position.y+=H*scale*(.022*lift+.007*rock);
+  const orbit=1-.20*open-.025*lift;
+  board.scale.setScalar(board.scale.x*orbit);board.position.y*=orbit;
+  // Orbit partway along the hoop's reach, so it stays in view in profile.
+  board.position.x-=board.scale.x*.42*HOOP.reach*mmUnit*sin(board.rotation.y)*open*(1-push);
+  rimDetail(push,rock,open)
  }
  drawScene();
  completionMark(renderer.ctx,a);
- if(a>=(reduced?.42:1.64))enterTrial()
+ if(a>=(reduced?.42:3.2))enterTrial()
 }
 function completionMark(ctx,time){
- const beat=reduced?.28:time-1.035;
+ const beat=reduced?.28:time-2.55;
  if(beat<0)return;
  const progress=ease(beat/.54),alpha=reduced?1:1-ease((beat-.41)/.18);
  ctx.save();ctx.scale(canvas.width/W,canvas.height/H);
@@ -3522,12 +3396,13 @@ function completionMark(ctx,time){
    ctx.rotate(.35*f+(dx<0?-.32:.17));ctx.scale(.73,1.15);
    ctx.fillStyle=i%2===0?'#233cf4':inks[i%inks.length]||'#ff8164';
    ctx.beginPath();ctx.moveTo(r,0);
-   for(let j=0;j<4;j++){ctx.quadraticCurveTo(0,0,0,r);ctx.rotate(PI/2)}
+   ctx.quadraticCurveTo(0,0,0,r);ctx.quadraticCurveTo(0,0,-r,0);
+   ctx.quadraticCurveTo(0,0,0,-r);ctx.quadraticCurveTo(0,0,r,0);
    ctx.closePath();ctx.fill();ctx.restore()
   })
  }
  const p=reduced?1:ease(beat/.145);
- ctx.translate(W/2,H*.82);ctx.scale(p+.12*sin(progress*PI),p+.12*sin(progress*PI));
+ ctx.translate(W/2,H*(small?.82:.864));ctx.scale(p+.12*sin(progress*PI),p+.12*sin(progress*PI));
  ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.fillStyle='#233cf4';ctx.fill();
  ctx.beginPath();ctx.strokeStyle='#fff';ctx.lineWidth=radius*.12;ctx.lineJoin=ctx.lineCap='round';
  ctx.moveTo(-radius*.45,-.015*radius);ctx.lineTo(-radius*.11,radius*.32);ctx.lineTo(.49*radius,-.32*radius);
@@ -3720,8 +3595,8 @@ function beginDesign(points){
 }
 function changeStep(v){
  trial=seam=null;view(v);
- rot=v==='mount'?-.045:v==='shape'?-.14:-.12;
- tilt=v==='mount'?.23:.145;
+ rot=v==='mount'?-.045:v==='shape'?-.115:-.12;
+ tilt=v==='mount'?.23:v==='shape'?.17:.145;
  scanBoard();rebuild();controls();layout(0);
  $('work').scrollTop=0
 }
@@ -3914,9 +3789,25 @@ function moveRim(e){
  if(reason){feedback(reason);return}
  feedback();draft.mount=want;placeMount(board,draft)
 }
+// A tap accepts the silhouette. A drag still orbits the board or moves the
+// hardware, even when the pointer comes back to its starting position.
+function acceptShape(){
+ if(mode!=='shape')return;
+ const start=boardPose();
+ colorStep();
+ if(!reduced)arrival={start,elapsed:.1}
+}
+canvas.onkeydown=e=>{
+ if(!['result','shape'].includes(mode)||!['Enter',' '].includes(e.key))return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(mode==='result'){editShot();shuffle.focus?.({preventScroll:true})}
+ else{acceptShape();$('colorStep').focus?.({preventScroll:true})}
+};
 canvas.onpointerdown=e=>{
  if(mode==='celebrate'){if(showcase.time>.25)enterTrial();return}
- if(mode==='result'){if(e.isPrimary!==false)editShot();return}
+ if(mode==='result'){if(e.isPrimary!==false&&!(e.button>0))editShot();return}
+ if(mode==='shape'&&e.button>0)return;
  if(arrival){settleDesign(1);layout(0)}
  if(mode==='home'||drag||e.isPrimary===false)return;
  if(mode==='game'){gameDown(e);return}
@@ -3951,6 +3842,10 @@ canvas.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  dirty=true;
  if(cutting){dragSeam(e,true);drag=null;return}
+ if(mode==='shape'&&!drag.orbit&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){
+  if(drag.grip){draft.mount=drag.grip.center;placeMount(board,draft)}
+  drag=null;acceptShape();return
+ }
  if(startPaintStroke(e)){drag=null;return}
  if(drag.grip){
  const g=drag.grip;
