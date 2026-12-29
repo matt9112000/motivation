@@ -2969,10 +2969,19 @@ function resize(){
  renderer.setPixelRatio(Math.min(Math.max(1.7,devicePixelRatio),2.5,Math.sqrt(2400000/(W*H))));renderer.setSize(W,H);
  cam.aspect=W/H;scale=20*Math.tan(cam.fov*PI/360)/H
 }
-function rebuild(){
+function rebuild(assembly){
  dirty=true;
  if(board)dispose(board);
- board=buildBoard(stage,draft)
+ if(!assembly){board=buildBoard(stage,draft);return}
+ // Keep the front's collision data, rim and panel order. Attach the closed
+ // back and fittings to the same transform for play, inspection and disposal.
+ assembly.spread(0);
+ board=assembly.front;
+ board.removeFromParent();
+ assembly.root.removeFromParent();
+ board.add(assembly.root);
+ board.userData.wallDepth=assembly.wallDepth;
+ stage.add(board)
 }
 function view(v){
  resetTools();arrival=null;
@@ -3256,7 +3265,9 @@ function startGame(opening=false){
  const start=boardPose(),ballStart={...ball.rotation};
  if(!opening)start.floor=steps.floor==null?.58:steps.floor/canvas.height;
  const lift=ball.userData.lift||0;
- view('game');if(!opening)rebuild();ball.visible=true;document.body.dataset.opening=opening?'yes':'no';
+ view('game');
+ if(!opening)rebuild(Exploded.build(draft));
+ ball.visible=true;document.body.dataset.opening=opening?'yes':'no';
  const tube=(draft.net?HOOP.singleTube:HOOP.tube)*mmUnit;
  game={start,ballStart,lift,opening,time:0,enter:reduced?1:0,hits:0,attempts:0,shot:null,aim:null,paint:true,
   radius:.435,
@@ -3554,14 +3565,14 @@ const assemblyAudio=(()=>{
    return true
   }catch{return false}
  }
- function track(c,d,spin){
+ function track(c,d){
   const hits=[[c.backHit,'wood',.44,.78],[c.metalHit,'latch',.34,1]];
   d.tiles.forEach((tile,i)=>{
    // A thicker panel lands a little lower. Vary takes without random timing.
    const pitch=(tile.cm===1.5?.94:1.03)*[1,1.035,.98,1.015][i%4];
    hits.push([c.panels+i*c.beat+c.flight,i%2?'wood2':'wood',.46,pitch])
   });
-  hits.push([c.rimHit,'rim',.44,d.net?1.06:.97],[c.end+spin,'wood2',.22,.74]);
+  hits.push([c.rimHit,'rim',.44,d.net?1.06:.97],[c.landing,'wood2',.29,.74]);
   let next=0;
   const active=new Set();
   function advance(time){
@@ -3677,17 +3688,14 @@ function blendBoard(start,u){
  }
  board.scale.setScalar(mix(start.size,board.scale.x,u))
 }
-// One set of meshes for both the exploded view and the turntable.
-// The live board is the camera/pose reference, never a copy of the user's data.
-// Contact frames drive the motion and the foley. Leave one full beat for
-// each painted panel and two for the heavier rim.
+// One orbit. The camera passes behind the plate at the metal click, then
+// comes around the other side as the panels take turns closing the gaps.
 function assemblyCues(count){
- const beat=.18+.005*(4-count),flight=beat-.02;
- const back=.54,backHit=.84,metalHit=backHit+beat,panels=metalHit+.02;
- const last=metalHit+count*beat,rim=last+.04,rimHit=last+2*beat;
- return {back,backHit,metalHit,panels,beat,flight,rim,rimHit,end:rimHit+.06}
+ const back=.69,backHit=1.54,metalHit=1.9,panels=2.36;
+ const beat=.245+.006*(4-count),flight=.38;
+ const rim=panels+(count-1)*beat+flight+.035,rimHit=rim+.52;
+ return {back,backHit,metalHit,panels,beat,flight,rim,rimHit,landing:rimHit+.48}
 }
-const spinTime=1.34;
 let showcase=null;
 function finishDesign(){
  if(!['result','shape','edit','mount'].includes(mode))return;
@@ -3697,12 +3705,18 @@ function finishDesign(){
  feedback();
  const sound=!reduced&&assemblyAudio.open();
  const model=reduced?null:Exploded.build(draft);
- showcase={model,start:boardPose(),time:0,bounds:showBounds(),cues:assemblyCues(draft.tiles.length)};
+ showcase={model,start:boardPose(),time:0,cues:assemblyCues(draft.tiles.length)};
  if(model){
   model.spread(0);
   showcase.layers=assemblyLayers(model);
   showcase.center=mountData(draft).center;
-  if(sound)showcase.track=assemblyAudio.track(showcase.cues,draft,spinTime);
+  const yaw=showcase.start.rot.y;
+  showcase.from=Math.atan2(sin(yaw),cos(yaw));
+  // Follow the user's existing angle. With a front view, lead with the
+  // side that puts the off-centre hoop in the more open part of the shot.
+  showcase.side=Math.abs(showcase.from)>.38?Math.sign(showcase.from):
+   (draft.mount[0]<showcase.center[0]-.15?1:-1);
+  if(sound)showcase.track=assemblyAudio.track(showcase.cues,draft);
  }
  view('celebrate');layout(0);showFrame(0)
 }
@@ -3710,9 +3724,9 @@ function enterTrial(){
  if(mode!=='celebrate')return;
  showcase.track?.stop();
  if(showcase.model){
-  dispose(showcase.model.root);
-  // Skipping while the parts are apart starts the pullback from a complete board.
-  if(showcase.time<showcase.cues.end){heroLayout();turnPose(0)}
+  // A skip should never leave half an orbit to unwind during the pullback.
+  if(showcase.time<showcase.cues.landing)assemblePose(showcase.cues.landing+.6);
+  dispose(showcase.model.root)
  }
  board.rotation.y-=tau*Math.round(board.rotation.y/tau);
  showcase=null;startGame()
@@ -3737,35 +3751,32 @@ function assemblyLayers(model){
   return {node,corners,origin:{...node.position}}
  })
 }
-function fitAssembly(amount){
+function fitAssembly(cap){
  const m=board.matrix(),unit=board.scale.x;
- const halfW=.434*W*scale/10,halfH=.405*H*scale/10;
+ const halfW=.427*W*scale/10,halfH=.38*H*scale/10;
  let left=-Infinity,right=-Infinity,up=-Infinity,down=-Infinity;
  for(const {node,corners,origin} of showcase.layers){
-  const p=node.position;
+  const r=node.matrix();
   for(const [a,b,c] of corners){
-   const x=a+p.x-origin.x,y=b+p.y-origin.y,z=c+p.z-origin.z;
+   const i=a-origin.x,j=b-origin.y,k=c-origin.z;
+   const x=r[0]*i+r[1]*j+r[2]*k+r[3],y=r[4]*i+r[5]*j+r[6]*k+r[7],z=r[8]*i+r[9]*j+r[10]*k+r[11];
    const u=(x*m[0]+y*m[1]+z*m[2])/unit,v=(x*m[4]+y*m[5]+z*m[6])/unit;
    const depth=(x*m[8]+y*m[9]+z*m[10])/unit;
    left=Math.max(left,halfW*depth-u);right=Math.max(right,halfW*depth+u);
    down=Math.max(down,halfH*depth-v);up=Math.max(up,halfH*depth+v)
   }
  }
- const size=Math.min(10/Math.max((left+right)/(2*halfW),(down+up)/(2*halfH)),unit*1.04);
- board.scale.setScalar(mix(unit,size,amount));
- board.position.x=mix(board.position.x,(left-right)*.5*size,amount);
- board.position.y=mix(board.position.y,(down-up)*.5*size+H*scale*.018,amount);
- const bottom=H*.482+size*down/scale;
- steps.floor=mix(steps.floor,Math.min(.947*H,bottom+H*.042)*canvas.height/H,amount)
+ const size=Math.min(10/Math.max((left+right)/(2*halfW),(down+up)/(2*halfH)),unit*cap);
+ return {size,x:(left-right)*.5*size,y:(down-up)*.5*size+H*scale*.046,
+  floor:Math.min(.924,.454+size*down/(H*scale)+.067)}
 }
-// Move the rear layers in screen space after framing the parked parts.
-// This keeps the camera from panning out to follow offstage hardware.
-// Transform the travel vector back into the assembly's own coordinates.
+// Start each rear component beyond its trailing edge in screen space,
+// then arc toward the back instead of moving all the parts on a straight rail.
 function flyIn(node,a,at,hit,slant){
  node.visible=a>=at;
  if(!node.visible)return;
  if(a>=hit)return;
- const t=(a-at)/(hit-at),left=(1-t)*(1-.52*t);
+ const t=(a-at)/(hit-at),left=1-ease(t);
  const m=board.matrix(),portrait=W<H,axis=portrait?4:0;
  // Start just outside the frame regardless of aspect ratio or board shape.
  // Measure the trailing edge in the entrance tilt, not the part's centre.
@@ -3778,12 +3789,13 @@ function flyIn(node,a,at,hit,slant){
   const depth=m[8]*x+m[9]*y+m[10]*z+m[11];
   span=Math.max(span,edge*(10-depth)-p)
  }
- const x=(portrait?slant:1)*span*left;
- const y=(portrait?1:slant)*span*left;
+ const bow=sin(PI*t)**2;
+ const x=-showcase.side*((portrait?slant:1)*left+slant*.35*bow)*span;
+ const y=((portrait?1:slant)*left+slant*.6*bow)*span;
  const inv=1/(board.scale.x**2);
  node.position.set((x*m[0]+y*m[4])*inv,(x*m[1]+y*m[5])*inv,
   node.position.z+(x*m[2]+y*m[6])*inv);
- node.rotation.z=slant*left
+ node.rotation.z=slant*(left+.25*bow)
 }
 function seatRear(model){
  for(const part of [model.carrier,model.fittings,model.wall]){
@@ -3792,105 +3804,113 @@ function seatRear(model){
  }
  model.spread(0)
 }
-// Accelerate into the joint instead of easing to a stop just before contact.
-function snap(t){
- t=clamp(t,0,1);
- return t*t*(2-t)
+// A Hermite curve shares angular velocity on both sides of each cue.
+// Slower for many pieces, quicker for a single plate, with no camera stops.
+function orbitAngle(a){
+ const {cues:c,side,from}=showcase;
+ const n=draft.tiles.length;
+ const first=4.59-.024*n,last=5.52+.018*n,finish=tau-.11;
+ const rate=(last-first)/(c.rim-c.panels);
+ const v1=Math.min(2.22,(first-from*side)*2/c.panels,1.25+.45*rate);
+ const v2=Math.min(1.44,.6+.48*rate);
+ function arc(at,until,x,y,v,w){
+  const span=until-at,u=clamp((a-at)/span,0,1);
+  return mix(x,y,ease(u))+span*u*(1-u)*(v*(1-u)-w*u)
+ }
+ if(a<c.panels)return side*arc(0,c.panels,from*side,first,0,v1);
+ if(a<c.rim)return side*arc(c.panels,c.rim,first,last,v1,v2);
+ return side*arc(c.rim,c.landing,last,finish,v2,0)
 }
-function assemblePose(a){
- const {model,start,cues,center}=showcase;
- const {rim,face,carrier,fittings,wall}=model;
- const ramp=(at,span)=>ease((a-at)/span);
- const orbit=ramp(.25,cues.back-.25),close=ramp(cues.rim,cues.end-cues.rim);
- const ring=ramp(.12,.33)*(1-snap((a-cues.rim)/(cues.rimHit-cues.rim)));
+function unfold(a){
+ const {model,start,cues:c,center,side}=showcase;
+ const {rim,face}=model;
  seatRear(model);
- rim.position.z+=ring*395*mmUnit;
- // The silhouette breaks first. Push the hoop out toward the viewer,
- // then turn the separated parts to make room for the arriving back.
+ const ramp=(at,span)=>ease((a-at)/span);
+ const yaw=orbitAngle(a),arc=yaw*side;
+ const open=ramp(0,.88),home=ramp(c.rim,c.landing-c.rim);
+ // Camera height crosses the horizon during the orbit. Keep that change
+ // independent of portrait/landscape framing.
+ const pitch=.08+.18*cos(arc+.26)+.106*sin(arc*2-.55);
+ board.rotation.set(mix(start.rot.x,mix(pitch,.245,home),open),yaw,
+  mix(start.rot.z,side*.055*sin(arc*1.4)*open*(1-home),open));
+ const out=ramp(.125,.68),join=ramp(c.rim,c.rimHit-c.rim),ring=out*(1-join);
+ const drift=sin(arc-.3);
+ rim.position.x=draft.mount[0]+ring*.15*drift;
+ rim.position.y=draft.mount[1]+ring*(.16*cos(arc*1.6)-.12);
+ rim.position.z+=ring*(3.11+.18*drift);
+ rim.rotation.set(.083*ring*cos(arc),-.10*ring*side*drift,.048*ring*sin(arc));
  const n=draft.tiles.length;
  for(let i=0;i<n;i++){
   const panel=face.children[i],k=n===1?0:i/(n-1);
-  const [u,v]=model.front.userData.pieces[i].center;
-  const fan=(.34*ramp(.025*k,.21)-.10*orbit)*(1-close);
-  const depth=(165+42*k)*mmUnit*(.012*ramp(0,.105)+.988*ramp(.19+.04*k,.3))*(1-close);
-  panel.position.set((u-center[0])*fan,(v-center[1])*fan,depth);
+  const [x,y]=model.front.userData.pieces[i].center;
+  const dx=x-center[0],dy=y-center[1];
+  const t=(a-c.panels-i*c.beat)/c.flight;
+  const leave=ramp(k*.11,.52),approach=1-ease(t);
+  // Each cut pivots about its own centre. Small tangential arcs and depth
+  // offsets keep the pieces readable before their edges align for contact.
+  const fan=leave*(.36+.065*sin(arc+i*1.7))*(1-ease(t/.83));
+  const sweep=side*.115*leave*sin(arc*.91+i*1.32)*(1-ease(t/.76));
+  const lift=(.085*leave+.915*ramp(.25+.12*k,.55))*approach;
+  const depth=lift*(1.20+.76*k+.12*cos(arc*1.4+i));
+  const bank=leave*(1-ease(t/.74));
+  panel.rotation.set(.075*dy*bank,side*(.102*dx-.21*sin(arc-.55))*bank,sweep*.7);
+  const r=panel.matrix();
+  panel.position.set(x-r[0]*x-r[1]*y+dx*fan-dy*sweep,
+   y-r[4]*x-r[5]*y+dy*fan+dx*sweep,depth-r[8]*x-r[9]*y);
   if(ring>.035)panel.material.mount=[100,100]
  }
- const portrait=clamp((1.24-W/H)/.64,0,1);
- const yaw=mix(-.95,-.40,portrait),pitch=mix(.36,.83,portrait);
- const from=start.rot.y+tau*Math.round((yaw-start.rot.y)/tau);
- turnPose(0);
- board.rotation.z=-.042*sin(PI*orbit);
- const targetY=mix(yaw,board.rotation.y,close),targetX=mix(pitch,board.rotation.x,close);
- blendBoard(start,ramp(0,.35));
- board.rotation.y=mix(from,targetY,orbit);
- board.rotation.x=mix(start.rot.x,targetX,orbit);
- // Fit once to the waiting positions. The framing stays still throughout
- // the panel sequence even as the silhouette changes with each arrival.
- fitAssembly(ramp(.07,.30)*(1-close));
- flyIn(carrier,a,cues.back,cues.backHit,.14);
- flyIn(fittings,a,cues.back+.18,cues.metalHit,W<H?-.16:-.54);
- flyIn(wall,a,cues.back+.22,cues.metalHit,W<H?.26:.54);
- wall.visible=!!model.rail&&wall.visible&&a<cues.metalHit;
- for(let i=0;i<n;i++){
-  const t=(a-cues.panels-i*cues.beat)/cues.flight;
-  if(t<=0)break;
-  const p=face.children[i].position,fan=1-ease(t/.84);
-  p.set(p.x*fan,p.y*fan,p.z*(1-snap(t)))
- }
 }
-// A few points on the outside of each tube are enough to frame the entire
-// assembly, even if a panel is very narrow or the mount is far off centre.
-function showBounds(){
- const [x,y]=draft.mount,z=board.userData.lift+HOOP.reach*mmUnit;
- const points=draft.points.map(([u,v])=>[u,v,.5*CM]);
- const radius=(HOOP.inner/2+HOOP.tube)*mmUnit;
- for(const roll of draft.net?[0]:[-PI/9,PI/9])for(let i=0;i<24;i++){
-  const a=tau*i/24;
-  points.push([x+radius*cos(a)*cos(roll),y+radius*cos(a)*sin(roll),z+radius*sin(a)])
+// Sample the whole dolly path once, with the rear hardware already at its
+// destination. Smoothing the samples removes scale pops when a different
+// corner becomes the outermost point or an individual panel seats.
+function lensAt(a){
+ const s=showcase,c=s.cues;
+ if(!s.lens||s.lens.w!==W||s.lens.h!==H){
+  const count=Math.ceil(c.landing/.072),dt=c.landing/count,keys=[];
+  for(let i=0;i<=count;i++){
+   const t=i*dt;
+   unfold(t);
+   const depart=ease(t/.95),approach=ease((t-c.panels+.12)/(c.landing-c.panels+.12));
+   const pull=(W<H?.13:.24)*depart;
+   keys.push(fitAssembly(.98-pull+(.14+pull)*approach))
+  }
+  s.lens={keys,dt,w:W,h:H}
  }
- return points
-}
-// Use the four sides of the perspective frustum to limit the dolly and pan
-// without cutting off the rim. Reserve a little more space below for the mark.
-function rimDetail(push,rock,open){
- const m=board.matrix(),p=board.position,focal=cam.position.z/scale;
- const w=.464*W/focal,top=.433*H/focal,bottom=(.438-.15*push)*H/focal;
- let L=-Infinity,R=L,B=L,U=L;
- for(const [u,v,t] of showcase.bounds){
-  const x=m[0]*u+m[1]*v+m[2]*t,y=m[4]*u+m[5]*v+m[6]*t,z=m[8]*u+m[9]*v+m[10]*t;
-  L=Math.max(L,w*z-x);R=Math.max(R,w*z+x);
-  B=Math.max(B,bottom*z-y);U=Math.max(U,top*z+y)
+ const {keys,dt}=s.lens;
+ const u=clamp(a/dt,0,keys.length-1);
+ let x=0,y=0,size=0,floor=0,sum=0;
+ for(let j=Math.floor(u)-6;j<=Math.ceil(u)+6;j++){
+  const weight=Math.exp(-.142*(u-j)**2),key=keys[clamp(j,0,keys.length-1)];
+  x+=weight*key.x;y+=weight*key.y;size+=weight*key.size;floor+=weight*key.floor;sum+=weight
  }
- const distance=Math.max((L+R)/(2*w),(B+U)/(top+bottom),cam.position.z-push*(3.53+.1*rock));
- const [x,y]=draft.mount,z=board.userData.lift+HOOP.reach*mmUnit;
- const dx=m[0]*x+m[1]*y+m[2]*z,dy=m[4]*x+m[5]*y+m[6]*z;
- p.x=mix(p.x,clamp(mix(p.x,-dx,.39*push),L-distance*w,distance*w-R),open);
- p.y=mix(p.y,clamp(mix(p.y,-dy,.35*push),B-distance*bottom,distance*top-U),open);
- p.z=mix(p.z,cam.position.z-distance,open)
+ return {x:x/sum,y:y/sum,size:size/sum,floor:floor/sum}
 }
-function turnPose(time){
- const phase=clamp(time/spinTime,0,1),u=ease(phase);
- // Lift through the turn and drop onto a single, damped landing.
- const lift=4*phase*(1-phase);
- const push=ease((time-.98)/.47),settle=clamp((time-spinTime)/.36,0,1);
- const rock=sin(tau*settle)*(1-settle)**2;
- board.rotation.y=-.17+tau*u+.06*rock;
- board.rotation.x+=.2*lift+.115*push+.042*rock;
- board.rotation.z+=-.06*sin(tau*u)-.018*rock;
- const orbit=.80-.105*lift;
- board.scale.setScalar(board.scale.x*orbit);board.position.y*=orbit;
- board.position.y+=H*scale*(.122*lift-.019*rock);
- board.position.x-=board.scale.x*.42*HOOP.reach*mmUnit*sin(board.rotation.y)*(1-push);
+function assemblePose(a){
+ const {model,cues:c,start,side}=showcase;
+ heroLayout();
+ const lens=lensAt(a);
+ unfold(a);
+ const entry=ease(a/.54),t=Math.max(0,a-c.landing);
+ const fall=clamp((a-c.rimHit)/(c.landing-c.rimHit),0,1);
+ const lift=ease((a-c.rim+.23)/(c.rimHit-c.rim+.23))*(1-fall**2);
+ // One firm downward hit followed by a smaller recoil. The floor stays put.
+ const shock=Math.exp(-7.8*t)*sin(22*t);
+ board.rotation.x+=.065*lift+.068*shock;
+ board.rotation.y+=.042*shock*side;
+ board.rotation.z-=.028*shock*side;
+ board.scale.setScalar(mix(start.size,lens.size*(1-.055*lift-.018*shock),entry));
+ board.position.set(mix(start.pos.x,lens.x,entry)+W*scale*.005*side*shock,
+  mix(start.pos.y,lens.y,entry)+H*scale*(.093*lift-.043*shock),mix(start.pos.z,0,entry));
+ steps.floor=mix(steps.floor,lens.floor*canvas.height,entry);
  steps.shadowLift=lift;
- rimDetail(push,rock,1)
+ flyIn(model.carrier,a,c.back,c.backHit,.23);
+ flyIn(model.fittings,a,c.back+.43,c.metalHit,-.4);
+ flyIn(model.wall,a,c.back+.50,c.metalHit,.43);
+ model.wall.visible=!!model.rail&&model.wall.visible&&a<c.metalHit
 }
 function renderPose(a){
- const {model,cues}=showcase;
- const {root,scene}=model;
- heroLayout();
- if(a<cues.end)assemblePose(a);
- else{seatRear(model);turnPose(a-cues.end)}
+ const {root,scene}=showcase.model;
+ assemblePose(a);
  const {x,y,z}=board.position,r=board.rotation;
  root.position.set(x,y,z);root.rotation.set(r.x,r.y,r.z);root.scale.setScalar(board.scale.x);
  renderer.render(scene,cam)
@@ -3898,11 +3918,11 @@ function renderPose(a){
 // Short shutter, sampled from the real 3D poses. Only the accelerated path
 // composites subframes, with a sharp single pass on slower devices.
 function renderAssembly(s,dt){
- const a=s.time,t=a-s.cues.end;
- const fast=a<s.cues.rimHit||t>0&&t<spinTime;
+ const a=s.time;
+ const fast=a<s.cues.landing;
  if(!renderer.hw||!fast||dt<=0||dt>.030||s.slow){renderPose(a);return}
  const ctx=renderer.ctx,now=performance.now();
- const exposure=Math.min(a,t>0?.005:a<s.cues.metalHit?.0028:.004);
+ const exposure=Math.min(a,a<s.cues.metalHit?.003:.0045);
  ctx.save();
  try{
   ctx.globalCompositeOperation='lighter';
@@ -3916,22 +3936,22 @@ function renderAssembly(s,dt){
 function showFrame(dt){
  const s=showcase;
  s.time+=dt;
- const time=reduced?s.time:s.time-s.cues.end;
+ const time=reduced?s.time:s.time-s.cues.landing;
  if(s.model){
   renderAssembly(s,dt);
   whiteStudio(renderer.ctx,canvas.width,canvas.height,mode,steps);
   s.track?.advance(s.time)
  }else drawScene();
  completionMark(renderer.ctx,time);
- if(time>=(reduced?.42:spinTime+.68))enterTrial()
+ if(time>=(reduced?.42:.72))enterTrial()
 }
 function completionMark(ctx,time){
- const beat=reduced?.28:time-spinTime;
+ const beat=reduced?.28:time-.075;
  if(beat<0)return;
  const progress=ease(beat/.54),alpha=reduced?1:1-ease((beat-.41)/.18);
  ctx.save();ctx.scale(canvas.width/W,canvas.height/H);
  ctx.globalAlpha=alpha;
- const radius=clamp(Math.min(W,H)*.038,17,24);
+ const radius=clamp(Math.min(W,H)*.038,16,23);
  const gap=Math.min(W*.405,H*.49);
  const inks=draft.tiles.map(t=>palette[t.color]).filter(Boolean);
  if(!reduced){
@@ -3951,7 +3971,7 @@ function completionMark(ctx,time){
   })
  }
  const p=reduced?1:ease(beat/.145);
- ctx.translate(W/2,H*(small?.82:.864));ctx.scale(p+.12*sin(progress*PI),p+.12*sin(progress*PI));
+ ctx.translate(W/2,Math.min(H-radius-9,H*(small?.82:.899)));ctx.scale(p+.12*sin(progress*PI),p+.12*sin(progress*PI));
  ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.fillStyle='#233cf4';ctx.fill();
  ctx.beginPath();ctx.strokeStyle='#fff';ctx.lineWidth=radius*.12;ctx.lineJoin=ctx.lineCap='round';
  ctx.moveTo(-radius*.45,-.015*radius);ctx.lineTo(-radius*.11,radius*.32);ctx.lineTo(.49*radius,-.32*radius);
@@ -4261,7 +4281,7 @@ const inspect=(()=>{
   centerY=H/2-(m[7]+pivot(m,4))/unit;
   basePitch=board.rotation.x;
   // Bound the entire rotating model, including forward-projecting hooks.
-  const face=Math.hypot((r-l)*.5,(t-b)*.5,z+CM);
+  const face=Math.hypot((r-l)*.5,(t-b)*.5,z+(board.userData.wallDepth??CM));
   const rim=Math.hypot(draft.mount[0]-x,draft.mount[1]-y,HOOP.reach*mmUnit-z)+
    (HOOP.inner*.5+HOOP.tube+25)*mmUnit;
   maxZoom=clamp(.81*(camZ-depth)/(s*Math.max(face,rim)),1,3);
