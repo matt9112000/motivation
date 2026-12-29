@@ -161,7 +161,7 @@ body[data-view=game] #stage{cursor:crosshair}
 body:not([data-opening=yes]) #openingBack,body[data-opening=yes] :is(#editAgain,#score,#gameExport){display:none}
 #openingBack{position:fixed;top:max(2.5vh,14px,env(safe-area-inset-top));left:4vw;min-height:38px;z-index:4;font-size:13px}
 
-/* Keep one control at the same point as the shot becomes a design. */
+/* The shot has one action. The shape picker pairs shuffle with confirmation. */
 body:not([data-view=result]) #result,body:is([data-view=result],[data-view=celebrate]) .studio,body[data-view=celebrate] #back,
 body[data-view=shape] #work nav,body[data-view=shape] #export,body[data-view=shape] #undo:disabled{display:none}
 body:is([data-view=result],[data-view=shape],[data-view=celebrate]) #stage{cursor:pointer}
@@ -171,20 +171,20 @@ body[data-view=shape] #work,#result{
  position:fixed;left:50%;right:auto;top:auto;bottom:max(7dvh,calc(18px + env(safe-area-inset-bottom)));transform:translateX(-50%);
  display:block;width:max-content;height:auto;max-height:none;overflow:visible;pointer-events:none
 }
-body[data-view=shape] #work .shape{margin:0}
+body[data-view=shape] #work .shape{margin:0;gap:14px}
 .solo{
  width:clamp(54px,7.4dvh,62px);aspect-ratio:1;background:var(--ink);color:white;display:grid;place-items:center;
  border-radius:50%;pointer-events:auto;transition:transform .22s cubic-bezier(.3,1.55,.4,1),background .18s
 }
 .solo svg,#shuffle svg{width:45%;height:45%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#useShot svg{width:50%;height:50%;stroke-width:2.15}
-#shuffle{touch-action:none;transform:translateY(var(--pull,0))}
-#shuffle[data-pulling=yes]{cursor:grabbing;background:var(--blue);transform:translateY(var(--pull,0)) scale(.93);transition-duration:.06s}
-#useShot:active{transform:scale(.92)}
+#useShot svg,#confirmShape svg{width:50%;height:50%;stroke-width:2.15}
+#shuffle{background:#e9eaed;color:var(--ink);touch-action:none;transform:translateY(var(--pull,0));transition-property:background,color,transform}
+#shuffle[data-pulling=yes]{cursor:grabbing;background:var(--blue);color:white;transform:translateY(var(--pull,0)) scale(.93);transition-duration:.06s}
+.solo:active{transform:scale(.92)}
 #cutHint{font-size:12px;color:var(--soft);line-height:1.2;margin-bottom:4px}
 @media(hover:hover){
  .solo:enabled:hover{background:var(--blue)}
- #shuffle:enabled:hover{cursor:grab}
+ #shuffle:enabled:hover{cursor:grab;background:var(--blue);color:white}
 }
 @media(prefers-reduced-motion:no-preference){
  #result,body[data-view=shape] #work,body[data-view=edit] #work{animation:settlePrompt .26s .08s both}
@@ -485,6 +485,9 @@ body[data-view=shape] #work .shape{margin:0}
     <path d="M2.5 6h2.4c2.6 0 3.9 1.7 5.1 3.5m4 5c1.2 1.8 2.5 3.5 5.1 3.5h2.4m-3.4-3.4 3.4 3.4-3.4 3.4"/>
     <path d="M2.5 18h2.4C11.4 18 12.6 6 19.1 6h2.4m-3.4-3.4L21.5 6l-3.4 3.4"/>
    </svg>
+  </button>
+  <button id="confirmShape" class="solo" aria-label="確認版型，進入配色" title="確認版型，進入配色">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
   </button>
  </div>
  <div id="pieces" class="tool-row" aria-label="選擇板片" role="group"></div>
@@ -3791,18 +3794,20 @@ function moveRim(e){
 }
 // A tap accepts the silhouette. A drag still orbits the board or moves the
 // hardware, even when the pointer comes back to its starting position.
-function acceptShape(){
+function acceptShape(focusNext=false){
  if(mode!=='shape')return;
  const start=boardPose();
  colorStep();
- if(!reduced)arrival={start,elapsed:.1}
+ if(!reduced)arrival={start,elapsed:.1};
+ if(focusNext)$('colorStep').focus?.({preventScroll:true})
 }
+$('confirmShape').onclick=e=>acceptShape(e?.detail===0);
 canvas.onkeydown=e=>{
  if(!['result','shape'].includes(mode)||!['Enter',' '].includes(e.key))return;
  e.preventDefault();
  if(e.repeat)return;
  if(mode==='result'){editShot();shuffle.focus?.({preventScroll:true})}
- else{acceptShape();$('colorStep').focus?.({preventScroll:true})}
+ else acceptShape(true)
 };
 canvas.onpointerdown=e=>{
  if(mode==='celebrate'){if(showcase.time>.25)enterTrial();return}
