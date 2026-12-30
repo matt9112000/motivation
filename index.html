@@ -212,8 +212,8 @@ body[data-cut=yes] #work #editActions,body:not([data-view=edit]) #paintHint,body
   repeating-conic-gradient(#c6cdd5 0 25%,white 0 50%) center / 10px 10px
 }
 [data-finish=wood]{
- --sample:repeating-radial-gradient(ellipse 28px 8px at 10% -28%,transparent 0 4px,#9f5a2459 6px 8px,transparent 10px 13px),
-  linear-gradient(158deg,#f7dfb6,#c98c57)
+ --sample:repeating-radial-gradient(ellipse 28px 8px at 10% -28%,transparent 0 4px,#ae844637 6px 8px,transparent 10px 13px),
+  linear-gradient(158deg,#fff0cd,#dfbf88)
 }
 /* One ring, shared by the paint tool and the full drag surface. */
 #paintChip{
@@ -922,13 +922,13 @@ body[data-view=mount][data-positioning=yes] #work{height:calc(var(--button) + 10
   </section>
   <section>
    <canvas id="kitMap" width="880" height="420" aria-label="Front projection of pins, screws and estimated center of mass"></canvas>
-   <p>Gold pin · Numbered rear screw · Blue balance point</p>
+   <p>Gold dot for pin · Numbered rear screw · Blue balance point</p>
    <table><thead><tr><th>Panel</th><th>Depth</th><th>Est.</th><th>Pin</th><th>Screw</th></tr></thead><tbody id="kitTable"></tbody></table>
    <small>Front view · X, Y in mm from the lower left of the bounding box. Nominal positions only. Never drill from this view.</small>
   </section>
  </div>
 </details>
- <div class="explain"><p id="kitNote"></p><p>Gold pins align the panels. Rear screws engage blind inserts. Select a panel number to highlight its pin and screw.</p></div>
+ <div class="explain"><p id="kitNote"></p><p>Locating pins align the panels. Rear screws engage blind inserts. Select a panel number to highlight its pin and screw.</p></div>
  <small id="kitWarn"></small>
 </dialog>
 
@@ -1057,13 +1057,18 @@ void main(){
   light=(.14*light+.86*reflection+bump*contrast)*(.44+.56*lip);
   spec=(spec+7.*lobe+47.*pow(max(0.,1.-abs(n.z)),2.)*sat(-r.y*2.))*lip;
  }
- else if(finishId==13){
+ else if(finishId==13||finishId==19){
   vec3 r=reflect(-viewDir,n);
   float h=r.y+.085*r.x;
   float sky=sat(.45+2.1*h);
   float softbox=.49*band(r.x+.43,14.)*sat(1.6*r.z);
   light=.20+.39*sky+.66*band(h-.58,13.)+softbox-.21*band(h+.15,16.)+.25*band(h+.86,14.);
   spec=2.+24.*pow(sat(1.-abs(n.z)),2.);
+  if(finishId==19){
+   float strip=band(h+.32*r.x-.12,100.);
+   light=.43+.52*light+.26*strip;
+   spec=5.+14.*pow(sat(1.-abs(n.z)),2.)+grain*noiseAt(gl_FragCoord.xy);
+  }
  }
  else if(finishId==14){
   light=.19+.91*light;
@@ -1074,7 +1079,7 @@ void main(){
  vec3 rgb=tint*light+vec3(spec,spec,spec+4.*max(0.,1.-light));
  shade=vec4(mix(vec3(28,33,39),rgb,exposure)/255.,opacity);
 }`;
-const finishes=['','chrome','glass','board','floor','wall','lamp','wood','cloth','leather','paper','bin','edge','polished','rim','acrylic','clearEdge','timber','timberEdge'];
+const finishes=['','chrome','glass','board','floor','wall','lamp','wood','cloth','leather','paper','bin','edge','polished','rim','acrylic','clearEdge','timber','timberEdge','alloy'];
 function setup(){
  if(typeof WebGL2RenderingContext==='undefined')return null;
  const surface=document.createElement('canvas');
@@ -1493,7 +1498,7 @@ class Renderer{
  lum=(.14*lum+.86*reflection+bump)*(.44+.56*lip);
  spec=(spec+7*lobe*lobe+47*sq(1-Math.abs(nz))*clamp(-ry*2))*lip;
  }
- else if(kind==='polished'){
+ else if(kind==='polished'||kind==='alloy'){
  // Broad studio windows and a dark horizon are stable even on a thin tube.
  const U=(this.w*.5-col)/this.f,V=(row-this.h*.5)/this.f,M=1/Math.sqrt(1+U*U+V*V);
  const k=2*(nx*U+ny*V+nz),rx=(k*nx-U)*M,ry=(k*ny-V)*M,rz=(k*nz-1)*M;
@@ -1502,6 +1507,13 @@ class Renderer{
  const softbox=band(rx+.43,14)*clamp(1.6*rz)*.49;
  lum=.20+.39*sky+.66*band(h-.58,13)+softbox-.21*band(h+.15,16)+.25*band(h+.86,14);
  spec=2+24*sq(1-Math.abs(nz));
+ if(kind==='alloy'){
+  // A wide strip light crosses flat plates and slotted arms continuously,
+  // even where the slots separate the surface into multiple boxes.
+  const strip=band(h+.32*rx-.12,100);
+  lum=.43+.52*lum+.26*strip;
+  spec=5+14*sq(1-Math.abs(nz))+grain*noise[(col&255)+((row&255)<<8)]
+ }
  }
  else if(kind==='rim'){
  lum=.19+.91*lum;
@@ -1557,7 +1569,14 @@ function dispose(obj){
  geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());obj.removeFromParent()
 }
 const finishMat=(color,finish,grain=5)=>new T.MeshStandardMaterial({color,finish,grain});
-const steel=finishMat('#c8cdd2','chrome',3),blacksteel=finishMat('#4a5158','chrome');
+// The fittings reflect the same studio as the rim. Slightly darker recesses
+// keep the screw slots, bushings and machined shoulders readable at a distance.
+const alloy={
+ body:finishMat('#d8dbdf','alloy',2),
+ lip:finishMat('#f0f2f4','alloy',2),
+ shoulder:finishMat('#a2a8ae','alloy',2),
+ recess:finishMat('#53595f','alloy',2)
+};
 const {sin,cos}=Math;
 function surface(p,material,n,m,fn){let g=new T.Geometry();g.grid(n,m,(a,j,t)=>fn(a,t,j/m));return mesh(p,g,material)}
 // Hardware dimensions in millimetres. The rendered diameters are measured
@@ -1565,15 +1584,15 @@ function surface(p,material,n,m,fn){let g=new T.Geometry();g.grid(n,m,(a,j,t)=>f
 const HOOP=Object.freeze({inner:245,tube:8,singleTube:8,reach:150,plate:60,pitch:40});
 function squarePlate(p){
  const mm=CM/10,size=HOOP.plate*mm,d=4*mm;
- const plate=box(p,finishMat('#626870','chrome',0),0,0,d*.5,size,size,d);
+ const plate=box(p,alloy.body,0,0,d*.5,size,size,d);
  plate.userData.squarePlate=true;
  for(const i of [-1,1])for(const j of [-1,1]){
  const x=i*HOOP.pitch*.5*mm,y=j*HOOP.pitch*.5*mm;
- const washer=cyl(p,steel,x,y,d+.65*mm,5.4*mm,1.3*mm);
+ const washer=cyl(p,alloy.shoulder,x,y,d+.65*mm,5.4*mm,1.3*mm);
  washer.rotation.x=PI/2;
- const bolt=cyl(p,blacksteel,x,y,d+2.5*mm,3.45*mm,2.5*mm);
+ const bolt=cyl(p,alloy.lip,x,y,d+2.5*mm,3.45*mm,2.5*mm);
  bolt.rotation.x=PI/2;
- box(p,ink,x,y,d+3.84*mm,4.6*mm,.76*mm,.2*mm).rotation.z=.57
+ box(p,alloy.recess,x,y,d+3.84*mm,4.6*mm,.76*mm,.2*mm).rotation.z=.57
  }
 }
 // Sweep a bent wire from a flared weld to a rounded free end. The hooks
@@ -1778,8 +1797,8 @@ function repaint(board,d,blank=false){
  if(side.faces.length)mesh(m,side,finishMat(c,'edge',2))
  })
 }
-function buildBoard(p,d,blank=false){
- const board=group(p);group(board);
+function buildBoard(p,d,blank=false,editing=false){
+ const board=group(p);group(board);board.userData.editing=editing;
  mountHardware(board,d.net).position.set(0,.255,0);
  repaint(board,d,blank);return board
 }
@@ -1802,7 +1821,7 @@ function validMotion(from,to){
  for(let i=1;i<40;i++)if(!validOutline(at(i/40)))return false;
  return true
 }
-function variant(n=6+Math.floor(Math.random()*5),from){
+function variant(n=6+Math.floor(Math.random()*5),from,accept){
  for(let tries=0;tries<34;tries++){
  const phase=(Math.random()-.5)*.52;
  const poly=Array.from({length:n},(_,j)=>{
@@ -1813,8 +1832,11 @@ function variant(n=6+Math.floor(Math.random()*5),from){
  const h=2.59+Math.random()*.63,w=4.16+Math.random()*.74;
  const unit=(v,a)=>(v-Math.min(...a))/(Math.max(...a)-Math.min(...a))-.5;
  const points=poly.map(([x,y])=>[w*unit(x,xs),.69+h*unit(y,ys)]);
- if(validOutline(points)&&(!from||validMotion(from,points)))return points
+ if(validOutline(points)&&(!from||validMotion(from,points))&&(!accept||accept(points)))return points
  }
+ // A bounded fallback for repeated failed candidates. The regular octagon
+ // has a broad shoulder for the upper rail and room for both lower pads.
+ if(accept)n=8;
  return Array.from({length:n},(_,i)=>[2.35*sin(tau*i/n),.51+1.56*cos(tau*i/n)])
 }
 function samplePoint(poly,sites=[]){
@@ -1835,7 +1857,7 @@ function shuffleList(a){
 function newDesign(points,colors){return {points,colors,seeds:[],net:false,thickness:1}}
 function exhibit(initial=false,from,step=0){
  if(initial)return {...newDesign(firstBoard,[5]),seeds:[[0,.62]]};
- const d=newDesign(variant(undefined,from),shuffleList([0,1,2,3,4,5,6]));
+ const d=newDesign(variant(undefined,from,fitsNewBoard),shuffleList([0,1,2,3,4,5,6]));
  const sequence=[4,2,5,3,6,3,5,2],count=sequence[step%sequence.length];
  // Reserve a moving cell around the mounting plate. Matching it first
  // prevents a sudden hand-off of the clearance square halfway through a turn.
@@ -1970,8 +1992,8 @@ function planExhibit(from,step){
  return [next,at]
 }
 
-// Cut only the touched piece. Each new edge is a plane in board coordinates.
-// The two children inherit all previous cuts, so the rest of the board never shifts.
+// A single-panel cut adds a plane. A stroke that spans several panels can
+// start a new, non-convex base contour without inheriting their inner seams.
 function clipped(poly,[a,b,k]){
  const out=[];
  edges(poly,(p,q)=>{
@@ -1984,7 +2006,7 @@ function clipped(poly,[a,b,k]){
 function tileShape(points,tile){
  const faces=[],outline=[],levels=new Map();
  let area=0,mx=0,my=0;
- slabs([points],quad=>{
+ slabs([tile.loop||points],quad=>{
  const poly=tile.planes.reduce(clipped,quad);
  if(poly.length<3)return;
  let A=0,cx=0,cy=0;
@@ -2011,8 +2033,34 @@ function tileShape(points,tile){
  }
  return {area,center:area?[mx/area,my/area]:[0,0],faces,outline}
 }
-const blankTile=()=>({planes:[],color:null,cm:1});
-const within=(p,tile)=>tile.planes.every(([a,b,k])=>p[0]*a+p[1]*b<=k+1e-7);
+const blankTile=()=>({planes:[],color:null,cm:1,unpainted:true});
+const within=(p,tile)=>(!tile.loop||contains(tile.loop,...p))&&tile.planes.every(([a,b,k])=>p[0]*a+p[1]*b<=k+1e-7);
+// Split coincident edges at T-junctions before cancelling shared spans. Keep
+// only the outside loop so picking, assembly and cutting files agree.
+function joinedContour(outlines){
+ const vertices=[],boundary=new Map(),eps=1e-7;
+ const index=p=>{
+  const i=vertices.findIndex(([x,y])=>Math.hypot(p[0]-x,p[1]-y)<=eps);
+  return i<0?vertices.push(p)-1:i
+ };
+ const segments=outlines.flat().map(([p,q])=>[index(p),index(q)]);
+ for(const [a,b] of segments){
+  if(a===b)continue;
+  const [x,y]=vertices[a],dx=vertices[b][0]-x,dy=vertices[b][1]-y;
+  const size=dx*dx+dy*dy,tol=eps*Math.sqrt(size),stops=[[0,a],[size,b]];
+  vertices.forEach(([u,v],i)=>{
+   if(i===a||i===b)return;
+   const t=(u-x)*dx+(v-y)*dy;
+   if(t>0&&t<size&&Math.abs((u-x)*dy-(v-y)*dx)<=tol)stops.push([t,i])
+  });
+  stops.sort((p,q)=>p[0]-q[0]);
+  for(let k=1;k<stops.length;k++){
+   const i=stops[k-1][1],j=stops[k][1],key=Math.min(i,j)+','+Math.max(i,j);
+   if(!boundary.delete(key))boundary.set(key,[vertices[i],vertices[j]])
+  }
+ }
+ return factoryLoop([...boundary.values()])
+}
 function splitTile(d,i,start,end,color,cm){
  const tile=d.tiles[i],shape=tileShape(d.points,tile);
  const [x,y]=start,dx=end[0]-x,dy=end[1]-y;
@@ -2035,6 +2083,7 @@ function splitTile(d,i,start,end,color,cm){
  if(cx*a+cy*b>k){a=-a;b=-b;k=-k}
  const left={...tile,planes:tile.planes.concat([[a,b,k]])};
  const right={color,cm,planes:tile.planes.concat([[-a,-b,-k]])};
+ if(tile.loop)right.loop=tile.loop;
  // Do not leave tiny slivers, or join two disconnected islands as one piece.
  const cuts=[];
  for(const [p,q] of shape.outline){
@@ -2046,10 +2095,11 @@ function splitTile(d,i,start,end,color,cm){
  return tiles
  }
 }
-// Null is a real material, including on untouched pieces of a new design.
-// Keep the seven brand pigments separate from the two unpainted finishes.
-function panelFinish(color){return color===null?'acrylic':color===7?'wood':'paint'}
-function panelHex(color){return color===null?'#a6cbd5':color===7?'#dcb584':palette[color]}
+// Grey is an editor-only proxy. An untouched panel and an explicit clear
+// selection both stay acrylic in the physical plan and final renders.
+const editFinish=tile=>tile.unpainted&&tile.color===null?-1:tile.color;
+function panelFinish(color){return color===-1?'blank':color===null?'acrylic':color===7?'wood':'paint'}
+function panelHex(color){return color===-1?'#ccced2':color===null?'#a6cbd5':color===7?'#edd3a0':palette[color]}
 function setPanelFinish(mat,color){
  const kind=panelFinish(color);
  mat.isEdge??=mat.finish==='edge';
@@ -2086,7 +2136,8 @@ function paintTiles(board,d,plain){
  side.p.push([x,y,top],[u,v,top],[u,v,back],[x,y,back]);
  side.quad(j,j+1,j+2,j+3)
  }
- const material=type=>setPanelFinish(finishMat(panelHex(tile.color),type),tile.color);
+ const color=board.userData.editing?editFinish(tile):tile.color;
+ const material=type=>setPanelFinish(finishMat(panelHex(color),type),color);
  const m=mesh(parts,face,material('board'));m.userData.index=i;
  mesh(m,side,material('edge'));
  return {...shape,top}
@@ -2466,6 +2517,7 @@ function mountCheck(d,info,p,lock=-1){
  for(let j=0;j<d.points.length;j++){
  if(crossesSquare(d.points[j],d.points[(j+1)%d.points.length],x,y,r-1e-10))return 'Move the mount away from the edge.'
  }
+ if(d.tiles[i].loop&&info.shapes[i].outline.some(([u,v])=>crossesSquare(u,v,x,y,r-1e-10)))return 'Move the mount away from the seam.';
  if(Math.abs(x-info.center[0])>info.width*RULES.spanX||Math.abs(y-info.center[1])>info.height*RULES.spanY)return MOUNT_OFF_CENTER;
  return ''
 }
@@ -2634,30 +2686,32 @@ function panelEngineering(d,{rail,feet,door=false,railWidth=140,railHeight=26,de
   add(rail,(door?.13:.22)*railWidth/140);
   if(door){
    const rise=armLength||Math.max(0,(info.bottom+info.height-rail[1])/u)+25;
-   // Two nominal 20 × 2 mm steel straps with 80 mm for the return bends.
-   add([rail[0],rail[1]+u*rise*.5],2*20*2*(rise+80)*7850e-9)
+   // Two nominal 20 × 2 mm aluminum straps with 80 mm for the return bends.
+   add([rail[0],rail[1]+u*rise*.5],2*20*2*(rise+80)*2700e-9)
   }
  }
  for(const [x,y,m] of hardware)add([x,y],m);
  const missing=pieces.filter(p=>!p.pin||!p.screw).length;
- const assumptions='Study only. Painted MDF 750, birch 680, acrylic 1180 and clear backing 1200 kg/m³. Rim and plate 0.75 kg. Fittings estimated. No load rating.';
+ const assumptions='Study only. Painted MDF 750, birch 680, acrylic 1180, clear backing 1200 and aluminum arms 2700 kg/m³. Rim and plate 0.75 kg. Fittings estimated. No load rating.';
  return {...base,kg,center:[mx/kg,my/kg],hardwareKg:kg-base.panelsKg-base.backKg,pieces,missing,notes,assumptions}
 }
 
 // The mounting choice belongs to this session. Editing paint or undoing a cut
 // does not reset the chosen installation. All dimensions below are illustrative.
-const installation={mode:'wall',thickness:'',gap:'',headroom:'',drop:0};
-function mountPlan(d){
- const door=installation.mode==='door',info=mountData(d),mm=mmUnit;
+const defaultInstall=Object.freeze({mode:'wall',thickness:'',gap:'',headroom:'',drop:0});
+const installation={...defaultInstall};
+const requiredDrop=distance=>Math.max(60,Math.ceil((distance+18)/15)*15);
+function mountPlan(d,settings=installation){
+ const door=settings.mode==='door',info=mountData(d),mm=mmUnit;
  const measured=(v,min,max)=>v!==''&&Number.isFinite(+v)&&+v>=min&&+v<=max;
- const thick=measured(installation.thickness,1,150)?+installation.thickness:0;
- const gap=measured(installation.gap,0,100)?+installation.gap:null;
- const head=measured(installation.headroom,0,5000)?+installation.headroom:null;
+ const thick=measured(settings.thickness,1,150)?+settings.thickness:0;
+ const gap=measured(settings.gap,0,100)?+settings.gap:null;
+ const head=measured(settings.headroom,0,5000)?+settings.headroom:null;
  const top=info.bottom+info.height,base=panelBase(d,info);
- const {rail,feet}=Exploded.locate(d,base.baseCenter);
+ const {rail,feet}=Exploded.locate(d,base.baseCenter,settings);
  const span=45,keepouts=[],issues=[],checks=[];
- const required=rail?Math.max(60,Math.ceil(((top-rail[1])/mm+18)/15)*15):0;
- const length=door&&rail?required+installation.drop:0;
+ const required=rail?requiredDrop((top-rail[1])/mm):0;
+ const length=door&&rail?required+settings.drop:0;
  const rise=door&&rail?rail[1]+(length-1)*mm:top;
  const throat=thick&&thick>=25&&thick<=55?thick:38;
  if(!rail)issues.push('No room for a rail above the rim. Move the rim down or widen the board.');
@@ -2669,7 +2723,7 @@ function mountPlan(d){
   }
   if(length>240)issues.push('The proposed arms exceed 240 mm. Reduce the drop, revise the shape or try Wall.');
   if(!thick||gap===null||head===null)checks.push('Enter the door measurements to check clearance.');
-  if((installation.thickness!==''&&!thick)||(installation.gap!==''&&gap===null)||(installation.headroom!==''&&head===null))issues.push('Invalid measurement. Check the door dimensions.');
+  if((settings.thickness!==''&&!thick)||(settings.gap!==''&&gap===null)||(settings.headroom!==''&&head===null))issues.push('Invalid measurement. Check the door dimensions.');
   if(thick&&thick!==throat)issues.push('Door thickness outside the 25–55 mm study range. Showing a 38 mm example. Try Wall.');
   if(gap!==null&&gap<3)issues.push('Top gap below the proposed 3 mm allowance. Try Wall.');
   if(head!==null&&head<36)issues.push('Under 36 mm of lifting space for the return hook. Try Wall.');
@@ -2686,6 +2740,41 @@ function mountPlan(d){
  const bad=mountCheck(d,info,d.mount);if(bad)issues.push(bad);
  for(const note of plan.notes)(note.includes('Clear panels')?checks:issues).push(note);
  return {...plan,rail,feet,door,span,length,rise,throat,dx,info,issues,checks,top};
+}
+
+// Preference for generated silhouettes only. Reserve a 15 mm adjustment
+// in every direction beyond the usual clear square, and avoid thin tips.
+// Existing artwork, hand cuts and the frame caught on release stay intact.
+function fitsNewBoard(points,full=false){
+ const d={points,mount:mountHome(),tiles:[blankTile()]};
+ const [x,y]=d.mount,mm=mmUnit,room=15*mm,r=(HOOP.plate/2+RULES.gap)*mm+room;
+ for(let i=0;i<points.length;i++){
+  const p=points[i],q=points[(i+1)%points.length],v=points[(i+points.length-1)%points.length];
+  const ax=q[0]-p[0],ay=q[1]-p[1],bx=v[0]-p[0],by=v[1]-p[1];
+  const length=Math.hypot(ax,ay);
+  if(length<RULES.minSpan*mm||ax*bx+ay*by>cos(PI/6)*length*Math.hypot(bx,by))return false;
+  if(crossesSquare(p,q,x,y,r))return false
+ }
+ const info=mountData(d);
+ if(!contains(points,x,y)||Math.abs(info.center[0]-x)+room>info.width*RULES.spanX||
+    Math.abs(info.center[1]-y)+room>info.height*RULES.spanY)return false;
+ try{validatePieces(info.shapes)}catch{return false}
+ // A user's door measurements must never prevent generating a board.
+ // Preserve the selected arm drop and leave gap checks to the inspector.
+ const drop=installation.drop;
+ // On the live carousel, only test the shared rail and pad footprints.
+ // Keep the full screw scan out of the animation loop.
+ const {baseCenter}=panelBase(d,info);
+ const {rail,feet}=Exploded.locate(d,baseCenter,defaultInstall);
+ if(!rail||!feet||Math.abs(rail[0]-baseCenter[0])>15*mm||
+    requiredDrop((info.bottom+info.height-rail[1])/mm)+drop>240)return false;
+ if(full){
+  for(const setup of [defaultInstall,{...defaultInstall,mode:'door',drop}]){
+   const plan=mountPlan(d,setup);
+   if(plan.issues.length||plan.missing||Math.abs(plan.dx)>15)return false
+  }
+ }
+ return true
 }
 
 function makeJob(d){
@@ -2750,7 +2839,7 @@ const Exploded=(()=>{
  }
  // Choose locations for a visual study only. Check whole rectangles against
  // concave profiles, not just their centers, and omit incompatible hardware.
- function locate(d,balance){
+ function locate(d,balance,settings=installation){
   const info=mountData(d),[x,y]=balance||info.center,[mx,my]=d.mount;
   function fits(px,py,w,h){
    if(!contains(d.points,px,py))return false;
@@ -2769,8 +2858,8 @@ const Exploded=(()=>{
    if(py<=y+8*mm)break;
    for(const k of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7,-8,8]){
     const px=x+6*k*mm,drop=(info.bottom+info.height-py)/mm;
-    const length=Math.max(60,Math.ceil((drop+18)/15)*15);
-    const penalty=installation.mode==='door'&&length+installation.drop>240?300:0;
+    const length=requiredDrop(drop);
+    const penalty=settings.mode==='door'&&length+settings.drop>240?300:0;
     const score=6*Math.abs(k)+.135*drop+penalty;
     if(score>=best||!fits(px,py,kit.rail,kit.bar))continue;
     best=score;rail=[px,py]
@@ -2791,11 +2880,11 @@ const Exploded=(()=>{
   if(!clear||clear===d.tiles.length)return [{shape:tileShape(d.points,blankTile()),clear:!!clear}];
   return d.tiles.map(t=>({shape:tileShape(d.points,t),clear:t.color===null}))
  }
- function build(d){
-  const scene=new T.Scene(),root=group(scene),front=buildBoard(root,d);
+ function build(d,editing=false){
+  const scene=new T.Scene(),root=group(scene),front=buildBoard(root,d,false,editing);
   const face=front.children[0],rim=front.children[1],carrier=group(root),fittings=group(root),wall=group(root);
   const [x,y]=d.mount,plan=mountPlan(d),{rail,feet}=plan;
-  const metallic=finishMat('#bdc4cf','',2),dark=finishMat('#34393f','',2),light=finishMat('#eef1f3','',1);
+  const {body:metallic,shoulder:dark,lip:light,recess}=alloy;
   const powder=finishMat('#425064','',4),edge=finishMat('#1d2530','',3);
   const zBack=-(10+kit.depth)*mm;
   // One continuous backing, including the original M's undercut.
@@ -2818,9 +2907,9 @@ const Exploded=(()=>{
    const o=mesh(parent,new T.CylinderGeometry(r*mm,r*mm,t*mm,r<6?16:28,1,false),mat,x,y,z*mm);o.rotation.x=PI/2;return o
   };
   const bolt=(p,u,v,z)=>{
-   hub(p,edge,u,v,z,5.2,1);
+   hub(p,dark,u,v,z,5.2,1);
    hub(p,light,u,v,z-1.4,4.15,2);
-   block(p,dark,u,v,z-2.5,5.2,1.1,.35).rotation.z=-.62
+   block(p,recess,u,v,z-2.5,5.2,1.1,.35).rotation.z=-.62
   };
   const spreader=group(fittings,x,y,0);
   block(spreader,dark,0,0,-.6,kit.plate+1,kit.plate+1,1.2);
@@ -2830,34 +2919,33 @@ const Exploded=(()=>{
   const links=[];
   for(let i of [-1,1])for(let j of [-1,1]){
    const u=i*HOOP.pitch*.5*mm,v=j*HOOP.pitch*.5*mm;
-   hub(carrier,ink,x+u,y+v,-kit.depth/2,3.5,kit.depth+.5);
-   hub(face.children[mountIndex(d)],ink,x+u,y+v,-10+frontDepth/2,3.5,frontDepth+.5);
+   hub(carrier,recess,x+u,y+v,-kit.depth/2,3.5,kit.depth+.5);
+   hub(face.children[mountIndex(d)],recess,x+u,y+v,-10+frontDepth/2,3.5,frontDepth+.5);
    hub(spreader,metallic,u,v,(kit.depth+frontDepth)/2,2.4,kit.depth+frontDepth);
    bolt(spreader,u,v,-6.6);
    links.push([group(rim,u,v,0),group(spreader,u,v,0)])
   }
   // Separate the supporting and removable sides of the selected mount.
-  const blue=finishMat('#3046c8','',2),aluminium=finishMat('#a8b2c4','',3);
   if(rail&&plan.door){
    const [u,v]=rail,L=plan.length;
    const cross=group(fittings,u,v,0);
    // The pair of horizontal slots are open through the crossbar.
    for(const side of [-1,1]){
-    block(cross,aluminium,0,side*8.5*mm,-5,140,9,10);
-    block(cross,aluminium,side*65*mm,0,-5,10,8,10);
+    block(cross,metallic,0,side*8.5*mm,-5,140,9,10);
+    block(cross,metallic,side*65*mm,0,-5,10,8,10);
     bolt(cross,side*21*mm,0,-11);
    }
-   block(cross,aluminium,0,0,-5,60,8,10);
+   block(cross,metallic,0,0,-5,60,8,10);
    for(const sign of [-1,1]){
     const arm=group(wall,u+sign*plan.span*mm,v,0);
-    // 20 × 2 mm steel straps. Leave clear openings at 15 mm pitch.
-    for(const s of [-1,1])block(arm,blue,s*7*mm,(L-12)*mm/2,-11,6,L+12,2);
-    for(let y=0;y<L;y+=15)block(arm,blue,0,(y+7.5)*mm,-11,8,8,2);
-    block(arm,blue,0,-7.75*mm,-11,8,8.5,2);
-    block(arm,blue,0,(L-2)*mm,-11,8,4,2);
+    // 20 × 2 mm aluminium straps. Leave clear openings at 15 mm pitch.
+    for(const s of [-1,1])block(arm,metallic,s*7*mm,(L-12)*mm/2,-11,6,L+12,2);
+    for(let y=0;y<L;y+=15)block(arm,metallic,0,(y+7.5)*mm,-11,8,8,2);
+    block(arm,metallic,0,-7.75*mm,-11,8,8.5,2);
+    block(arm,metallic,0,(L-2)*mm,-11,8,4,2);
     const rear=24.35+plan.throat;
-    block(arm,blue,0,L*mm,-(10+rear+1)/2,20,2,rear-9);
-    block(arm,blue,0,(L-15)*mm,-rear,20,30,2);
+    block(arm,metallic,0,L*mm,-(10+rear+1)/2,20,2,rear-9);
+    block(arm,metallic,0,(L-15)*mm,-rear,20,30,2);
     block(arm,dark,0,(L-16)*mm,2-rear,18,26,2);
     block(arm,dark,0,(L-23)*mm,-16.675,18,21,9.35);
     hub(arm,dark,0,0,-11,6,3);
@@ -2866,26 +2954,25 @@ const Exploded=(()=>{
   }
   // Each feasible panel has a locating pin between panel and carrier,
   // and a rear screw entering an insert in a blind hole in the panel.
-  const bronze=finishMat('#ce771e','',2),tip=finishMat('#ffd387','',2);
   const dowels=group(fittings),screws=group(fittings);
   const pairs=[];
   plan.pieces.forEach(({pin,screw,id},i)=>{
    if(!pin||!screw)return;
    const p=group(dowels,...pin,0),s=group(screws,...screw,0);
    p.userData.pin=s.userData.screw=id;
-   hub(p,bronze,0,0,12,3,12);
-   for(const z of [6,18])hub(p,tip,0,0,z,2.8,.4);
+   hub(p,metallic,0,0,12,3,12);
+   for(const z of [6,18])hub(p,light,0,0,z,2.8,.4);
    hub(s,metallic,0,0,9,2.1,17.5);
    for(let j=0;j<5;j++)hub(s,dark,0,0,11.4+j*1.36,2.45,.45);
-   hub(s,edge,0,0,-.2,5,1.5);
+   hub(s,dark,0,0,-.2,5,1.5);
    hub(s,light,0,0,-1,4.35,.6);
-   for(const a of [0,PI/2])block(s,dark,0,0,-1.4,6,1,.3).rotation.z=a+.35;
+   for(const a of [0,PI/2])block(s,recess,0,0,-1.4,6,1,.3).rotation.z=a+.35;
    const insert=group(face.children[i],...screw,0);
-   hub(insert,bronze,0,0,-7.1,3.5,6);
-   hub(insert,edge,0,0,-10.2,2.3,.25);
-   hub(face.children[i],dark,...pin,-10.2,3.15,.35);
-   hub(carrier,edge,...screw,-kit.depth-.05,4.25,.15);
-   hub(carrier,bronze,...pin,0,3.25,.15);
+   hub(insert,metallic,0,0,-7.1,3.5,6);
+   hub(insert,recess,0,0,-10.2,2.3,.25);
+   hub(face.children[i],recess,...pin,-10.2,3.15,.35);
+   hub(carrier,recess,...screw,-kit.depth-.05,4.25,.15);
+   hub(carrier,light,...pin,0,3.25,.15);
    const anchor=group(face.children[i],...pin,-10*mm);
    links.push([anchor,p],[p,group(carrier,...pin,0)],[s,group(carrier,...screw,-kit.depth*mm)]);
    pairs.push({p,s,i})
@@ -2909,7 +2996,7 @@ const Exploded=(()=>{
   for(const [u,v] of feet||[]){
    hub(fittings,metallic,u,v,-3,kit.foot/2,6);
    hub(fittings,dark,u,v,-13,kit.foot/2-1,15.9);
-   hub(fittings,edge,u,v,-21,kit.foot/2-2,.7)
+   hub(fittings,recess,u,v,-21,kit.foot/2-2,.7)
   }
   const cleatAt=rail||[x,y],rimRef=group(rim,0,0,190*mm);
   const pins=[rimRef,group(face,...plan.info.center,0),group(carrier,...plan.info.center,0),spreader,group(wall,cleatAt[0]+(plan.door?plan.span*mm:0),cleatAt[1]+(plan.door?plan.length*.74*mm:0),0),group(fittings,...cleatAt,0),group(fittings,...(feet?.[0]||[x,y]),-13*mm)];
@@ -3023,7 +3110,7 @@ function installChange(){
  syncInstall();dirty=true;
  if(mode==='mount'||mode==='inspect'||mode==='game'&&!game?.opening){
   const pose=boardPose();
-  rebuild(Exploded.build(draft));
+  rebuild(mode==='mount'?null:Exploded.build(draft));
   board.position.set(pose.pos.x,pose.pos.y,pose.pos.z);
   board.rotation.set(pose.rot.x,pose.rot.y,pose.rot.z);
   board.scale.setScalar(pose.size);
@@ -3667,8 +3754,11 @@ function resize(){
 function rebuild(assembly){
  dirty=true;
  if(board)dispose(board);
- if(!assembly&&mode==='mount')assembly=Exploded.build(draft);
- if(!assembly){board=buildBoard(stage,draft);return}
+ if(!assembly&&mode==='mount')assembly=Exploded.build(draft,true);
+ if(!assembly){
+  board=buildBoard(stage,draft,false,mode==='shape'||mode==='edit');
+  return
+ }
  if(mode==='mount')syncInstall(assembly.plan);
  // Keep the front's collision data, rim and panel order. Attach the closed
  // back and fittings to the same transform for play, inspection and disposal.
@@ -4211,32 +4301,50 @@ function aimPoint(g,a){
  const t=(g.goal[2]-a.p[2])/a.v[2];
  return [a.p[0]+a.v[0]*t,a.p[1]+a.v[1]*t-.5*a.gravity*t*t,g.goal[2]]
 }
+// Follow the rising arc. The separate rim-depth prediction can be below
+// the ball for a short swipe, so it must never truncate the launch guide.
+function aimTrail(ctx,g,a,start,stop){
+ const {p,v,gravity}=a;
+ const [sx,sy]=g.frame.screen(p);
+ let x=sx,y=sy;
+ ctx.save();
+ ctx.beginPath();
+ for(let i=1;i<=24&&y>stop;i++){
+  const t=i*.01;
+  const [u,w]=g.frame.screen([p[0]+t*v[0],p[1]+t*v[1]-.5*gravity*t*t,p[2]+t*v[2]]);
+  if(w>=y)break;
+  // Trim at the ball and rim in CSS pixels, independent of pixel density.
+  if(y>=start&&w<start)ctx.moveTo(mix(x,u,(y-start)/(y-w)),start);
+  if(w<start){
+   const end=Math.max(w,stop);
+   ctx.lineTo(mix(x,u,(y-end)/(y-w)),end)
+  }
+  x=u;y=w
+ }
+ const period=clamp((start-stop)/4,6,16);
+ const weight=clamp(period*.26,1.55,2.35);
+ ctx.lineCap='round';
+ ctx.setLineDash([period*.4,period*.6]);
+ ctx.lineDashOffset=reduced?0:-(g.time*3%1)*period;
+ ctx.strokeStyle='#ffffffcc';ctx.lineWidth=weight+2;ctx.stroke();
+ ctx.strokeStyle='#233cf4';ctx.lineWidth=weight;ctx.stroke();
+ ctx.restore()
+}
 function gameGuide(ctx,g){
  const a=g.aim?.path,f=g.frame;
- if(a&&a.dy>H*.04){
+ if(a){
   const point=aimPoint(g,a),[sx,sy,sz]=f.screen(a.p);
   // The hoop is still pulling back on a quick first swipe. Anchor both
   // marks to its current transform so the sights never precede the model.
   const project=p=>g.enter===1?f.screen(p):screenPoint(p,p[2]);
   const [x,y]=project(point),[rx,ry]=project(g.goal);
   const r=clamp(f.rim[2]*(g.ringRadius-g.wire-g.radius)*.36,6,9);
-  const gap=g.radius*sz+8;
-  const end=Math.max(ry,y)+r+8;
+  const top=sy-g.radius*sz;
+  const inset=clamp((top-ry-r)*.14,2,8);
+  aimTrail(ctx,g,a,top-inset,ry+r+inset);
   ctx.save();
   ctx.fillStyle='#233cf4';
-  // A short dotted trail shows the launch direction without obscuring the
-  // opening or tracing a second line back down through the same pixels.
-  let prev=sy;
-  for(let i=1;i<=24;i++){
-   const t=.14*i/24;
-   const [u,v]=f.screen([a.p[0]+t*a.v[0],a.p[1]+t*a.v[1]-.5*a.gravity*t*t,a.p[2]+t*a.v[2]]);
-   if(v<=end||v>prev)break;
-   if(prev-v<10||sy-v<gap)continue;
-   ctx.globalAlpha=.85-.6*i/24;
-   ctx.beginPath();ctx.arc(u,v,1.6,0,tau);ctx.fill();prev=v
-  }
-  ctx.globalAlpha=1;
-  if(Math.hypot(x-sx,y-sy)>gap){
+  if(a.dy>H*.04&&Math.hypot(x-sx,y-sy)>g.radius*sz+8){
    ctx.lineWidth=3.6;ctx.strokeStyle='#fff';
    ctx.beginPath();ctx.arc(rx,ry,r,0,tau);ctx.stroke();
    ctx.lineWidth=1.65;ctx.strokeStyle='#233cf4';ctx.stroke();
@@ -4261,7 +4369,7 @@ function gameFrame(dt){
  const live=!reduced&&g.opening&&!g.shot;
  if(live)morph(dt);
  else if(g.opening&&g.shot)settleShotPaint(dt);
- if(!live&&!dirty&&!g.paint&&g.enter===1&&!g.shot&&!g.reset)return;
+ if(!live&&!dirty&&!g.paint&&g.enter===1&&!g.shot&&!g.reset&&(!g.aim||reduced))return;
  dirty=false;g.paint=false;g.time+=dt;
  // A fast swipe can release before the pullback is complete. Finish the
  // camera move early in flight, without jumping to its endpoint on press.
@@ -4357,13 +4465,9 @@ function spinShapes(before,final){
 }
 function randomize(){
  if(mode!=='shape'||shapeMotion)return;
- const before=draft.points,fresh={net:draft.net,tiles:[blankTile()]};
- for(let i=0;i<24;i++){
-  fresh.points=variant(3+Math.floor(Math.random()*8),before);
-  try{validatePieces(mountData(fresh).shapes)}catch{continue}
-  fresh.mount=initialMount(fresh);if(fresh.mount)break
- }
- if(!fresh.mount)return;
+ const before=draft.points,n=3+Math.floor(Math.random()*8);
+ const points=variant(n,before,p=>fitsNewBoard(p,true));
+ const fresh={points,net:draft.net,tiles:[blankTile()],mount:mountHome()};
  const start=draft.mount;remember();part=0;draft=fresh;
  if(!reduced){
   shapeMotion={frame:spinShapes(before,fresh.points),elapsed:0,start};
@@ -4412,6 +4516,14 @@ function finishDesign(){
  if(cutting)cancelCut();
  if(shapeMotion){shapeMotion=null;repaint(board,draft)}
  feedback();
+ // With reduced motion the editor model stays on screen for the checkmark.
+ if(reduced&&board.userData.editing){
+  for(const face of board.children[0].children){
+   const t=draft.tiles[face.userData.index];
+   if(t&&editFinish(t)!==t.color)
+    for(const surface of [face,face.children[0]])setPanelFinish(surface.material,t.color)
+  }
+ }
  const model=reduced?null:Exploded.build(draft);
  showcase={model,start:boardPose(),time:0,cues:assemblyCues(draft.tiles.length)};
  if(model){
@@ -4724,8 +4836,7 @@ function planSeam(s){
  const {p,angle,segments}=s;
  const ids=[...new Set(segments.map(g=>g.i))];
  if(!ids.length)return {error:'Move the cut onto the board.'};
- if(draft.tiles.length+ids.length>7)return {error:'Shorten the cut to stay within 7 pieces.'};
- const q=[p[0]+cos(angle),p[1]+sin(angle)];
+ if(draft.tiles.length>=7)return {error:'Keep the design within 7 pieces.'};
  const side=([x,y])=>cos(angle)*(y-p[1])-sin(angle)*(x-p[0]);
  // All panels share one paint side, even when their individual centres
  // lie on opposite sides of the stroke. Leave the larger side intact.
@@ -4733,18 +4844,25 @@ function planSeam(s){
   const {area,center}=layoutInfo.shapes[i];
   return sum+area*side(center)
  },0)>0;
- let tiles=draft.tiles;
+ // Clip the old panels individually but keep only ONE new material region.
+ // Validate after the union, so a tiny overlap doesn't become a tiny part.
+ const sign=keepPositive?-1:1,a=-sign*sin(angle),b=sign*cos(angle);
+ const plane=[a,b,p[0]*a+p[1]*b],opposite=plane.map(v=>-v);
+ const tiles=draft.tiles.slice(),fragments=[];
  for(const i of ids){
-  const split=splitTile({...draft,tiles},i,p,q,cutPaint,cutCm);
-  if(!split)return {error:'Move the cut away from edges and notches.'};
-  // splitTile normally keeps the original finish on the centroid side.
-  const kept=split[i],fresh=split.at(-1);
-  const plane=kept.planes.at(-1);
-  if((plane[0]*-sin(angle)+plane[1]*cos(angle)<0)!==keepPositive){
-   [kept.planes,fresh.planes]=[fresh.planes,kept.planes]
-  }
-  tiles=split
+  const t=draft.tiles[i];
+  tiles[i]={...t,planes:t.planes.concat([plane])};
+  fragments.push({...t,planes:t.planes.concat([opposite])})
  }
+ const fresh={color:cutPaint,cm:cutCm,planes:[]};
+ if(fragments.length===1){
+  fresh.planes=fragments[0].planes;
+  if(fragments[0].loop)fresh.loop=fragments[0].loop
+ }else{
+  try{fresh.loop=joinedContour(fragments.map(t=>tileShape(draft.points,t).outline))}
+  catch{return {error:'Keep the new panel in one connected piece.'}}
+ }
+ tiles.push(fresh);
  const next={...draft,tiles},info=mountData(next);
  const reason=mountCheck(next,info,draft.mount);
  if(reason)return {blocked:true,error:reason===MOUNT_OFF_CENTER?'Move the rim closer to the center before changing thickness.':'Keep the cut outside the dashed square.'};
@@ -4790,7 +4908,7 @@ function suggestSeam(i){
  }
  return seamAt(i,layoutInfo.shapes[i].center,PI*.5)
 }
-function seamDepth(i){return (draft.tiles[i].cm-1)*CM}
+function seamDepth(i){return ((trial?.at(-1)??draft.tiles[i]).cm-1)*CM}
 function seamHandles(s){
  return s.hits.map((p,k)=>screenPoint(p,seamDepth((k?s.segments.at(-1):s.segments[0])?.i??s.i)))
 }
@@ -5166,7 +5284,10 @@ function makeWallUSDZ(d){
    if(!o.geometry)return;
    const g=o.geometry,a=o.world,mat=o.material;
    const type=o.userData.rim?'Rim':o.userData.netHook?'Hook':hardware===kit.rim?'Mount':'Fitting';
-   const m=part(type+(++serial),mat.rgb,mat.finish==='polished'?.92:mat.finish==='chrome'?.76:.15,mat.finish==='polished'?.19:.35);
+   const polished=mat.finish==='polished',isAlloy=mat.finish==='alloy';
+   const metalness=(polished||isAlloy) ? .92 : mat.finish==='chrome' ? .76 : .15;
+   const roughness=polished ? .19 : isAlloy ? .26 : .35;
+   const m=part(type+(++serial),mat.rgb,metalness,roughness);
    const rotate=([x,y,z])=>[0,4,8].map(k=>a[k]*x+a[k+1]*y+a[k+2]*z);
    const p=g.p.map(v=>rotate(v).map((c,k)=>c+a[k*4+3]));
    const n=g.cols+1;
@@ -5943,7 +6064,7 @@ function paintPreview(index){
  if(previewColor===index)return;
  previewColor=index;
  wheel.dataset.preview=index===undefined?'no':'yes';
- const color=index===undefined?(cutting?cutPaint:draft.tiles[part].color):index;
+ const color=index===undefined?(cutting?cutPaint:editFinish(draft.tiles[part])):index;
  const faces=board.children[0].children;
  for(const face of faces){
   if(cutting?face.userData.index<draft.tiles.length:face.userData.index!==part)continue;
@@ -6278,8 +6399,9 @@ $('thick').onclick=()=>setThickness(1.5);
 function pressed(el,value){el.setAttribute('aria-pressed',String(value))}
 function choosePaint(i){
  if(cutting){cutPaint=i;controls(true);return}
- if(draft.tiles[part].color===i)return;
- remember();draft.tiles[part].color=i;controls(true)
+ const tile=draft.tiles[part];
+ if(editFinish(tile)===i)return;
+ remember();tile.color=i;delete tile.unpainted;controls(true)
 }
 const swatches=palette.map((c,i)=>{
  const b=document.createElement('button');
@@ -6295,8 +6417,8 @@ function controls(refresh=false){
  const n=draft.tiles.length;
  if(refresh)repaint(board,draft);
  part=clamp(part,0,n-1);
- const tile=draft.tiles[part],empty=tile.color===null;
- const color=cutting?cutPaint:tile.color,cm=cutting?cutCm:tile.cm;
+ const tile=draft.tiles[part],empty=editFinish(tile)===-1;
+ const color=cutting?cutPaint:editFinish(tile),cm=cutting?cutCm:tile.cm;
  $('paintHint').textContent=n<7?'Tap or draw to split · Hold for finishes':'Tap a panel to change its finish';
  $('cut').hidden=cutting||n>=7;
  $('seamTools').hidden=!cutting;
@@ -6312,7 +6434,7 @@ function controls(refresh=false){
  $('pieces').replaceChildren();
  const active=mode==='mount'?mountIndex(draft):part;
  if(n>1)draft.tiles.forEach((t,i)=>{
- const b=document.createElement('button');b.textContent=i+1;paintSample(b,t.color);
+ const b=document.createElement('button');b.textContent=i+1;paintSample(b,editFinish(t));
  pressed(b,i===active);b.setAttribute('aria-label','Panel '+(i+1)+', '+t.cm+' cm');
  if(mode==='mount'&&i!==active&&!centers.groups[i].length)b.setAttribute('aria-disabled','true');
  b.onclick=()=>{if(mode==='mount')changeHost(i);else{part=i;controls()}};
