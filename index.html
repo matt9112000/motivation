@@ -603,7 +603,7 @@ body[data-view=mount][data-positioning=yes] #work{height:calc(var(--button) + 10
 #kitMap{width:100%;display:block}
 #kitReport table{font-size:clamp(10px,1.2vw,13px);font-variant-numeric:tabular-nums;width:100%;text-align:left;border-collapse:collapse;margin:8px 0}
 #kitReport :is(td,th){padding:5px;border-bottom:1px solid #eceef1;white-space:nowrap}
-#doorInputs:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12px}
+#doorInputs:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px}
 #doorInputs label{display:flex;flex-direction:column;justify-content:flex-end}
 #doorInputs input{display:block;width:100%;border:1px solid #d9dde1;background:#f9fafa;border-radius:8px;padding:8px;font-size:16px;accent-color:var(--blue);margin:4px 0 0;height:40px}
 #construction #drawing{min-height:clamp(260px,36dvh,460px)}
@@ -654,44 +654,39 @@ body[data-view=mount][data-positioning=yes] #work{height:calc(var(--button) + 10
  #construction #drawing{min-height:245px}
  #construction .key{gap:4px 8px;font-size:11px}
 }
-/* The same thickness control drives the studio, the full assembly and rail close-up. */
-.hookFit,#railBar{display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;font-size:13px;line-height:1.2;font-variant-numeric:tabular-nums}
-#railBar{flex:none;margin:7px auto 4px;max-width:100%}
-.hookFit label{display:inline-flex;align-items:center;gap:5px;color:#4b5261;cursor:text}
-.hookFit input{width:66px;height:38px;border:1px solid #cfd3db;border-radius:12px;font:550 16px/1 'Helvetica Neue',Arial,sans-serif;color:#151920;background:white;text-align:center;appearance:textfield;-moz-appearance:textfield;pointer-events:auto;user-select:text;-webkit-user-select:text;padding:0 3px}
-.hookFit input::-webkit-inner-spin-button,.hookFit input::-webkit-outer-spin-button{-webkit-appearance:none}
-.hookFit input:focus{outline:2px solid #2641eb;outline-offset:1px}
-.hookFit input[aria-invalid=true]{color:#973e1e;border-color:#cb6440}
-.hookFit output,#mountOptions #studioRail{color:#203ac9;font-weight:550;letter-spacing:-.015em}
-.hookFit[data-fit=unsupported] output,#mountOptions [data-fit=unsupported] #studioRail{color:#a03717}
-.hookFit[data-fit=sample] output,#mountOptions [data-fit=sample] #studioRail{color:#565d6e}
+/* Kit contents are fixed. Only the close-up offers pad previews. */
+.hookFit,#railBar,#padPreview{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}
+#railBar{flex:none;margin:6px auto 4px;max-width:100%}
+#doorInputs input[aria-invalid=true]{color:#973e1e;border-color:#cb6440}
+#hookSpec{color:#353e4d;font-weight:550}
 #construction #kitRail{border:1px solid #d5d9e1;min-height:38px;padding:0 13px;font-weight:550;font-size:13px}
 #construction #kitRail[aria-pressed=true]{border-color:#181b21;background:#181b21}
 #construction #kitRail svg{width:17px;height:17px}
-#construction #railDetail{font-size:13px;color:#353e4d;font-weight:550;text-align:center;margin:6px auto 16px}
+#construction #railDetail{font-size:13px;color:#353e4d;font-weight:550;text-align:center;margin:6px auto 16px;text-wrap:balance}
 #construction[data-rail=yes] :is(.key,#detailParts){display:none}
-#studioFit{position:absolute;width:max-content;max-width:94vw;left:50%;transform:translateX(-50%);bottom:calc(100% + 5px);pointer-events:auto;gap:8px}
-#mountOptions #studioRail{padding:0 4px;gap:3px}
+#studioFit{position:absolute;width:max-content;max-width:94vw;left:50%;transform:translateX(-50%);bottom:calc(100% + 5px);pointer-events:auto}
+#mountOptions #studioRail{padding:0 4px;gap:3px;color:#203ac9;letter-spacing:-.015em}
 #mountOptions #studioRail svg{flex:none;width:14px;stroke:currentColor;fill:none}
+#padPreview{flex:none;gap:10px;color:#3c4451;font-weight:550;margin:4px 0 3px}
+#padPreview .padSizes{display:inline-flex;background:#e9ecf1;border-radius:40px;padding:3px;gap:2px}
+#construction .padSizes button{padding:0 13px;min-height:38px;gap:6px}
+#padPreview i{display:block;height:14px;background:currentColor;border-radius:2px;width:2px}
+#padPreview #pad5 i{width:5px}
+#padPreview #pad8 i{width:8px}
 body[data-view=mount] #work[data-door=yes]{height:calc(var(--button) + 112px)}
 body[data-view=mount][data-positioning=yes] #work[data-door=yes]{height:calc(var(--button) + 159px)}
 @media(max-width:520px),(max-height:540px) and (orientation:landscape){
- #construction #railBar,.hookFit{font-size:12px;gap:7px}
- .hookFit input{width:53px}
+ #construction #railBar,.hookFit,#padPreview{font-size:12px;gap:7px}
  #construction #kitRail{min-height:38px;padding:0 10px;gap:4px}
  #mountOptions #studioRail{font-size:12px}
+ #construction .padSizes button{padding:0 9px;gap:4px}
  #construction #railBar{margin:5px auto}
- #construction #viewerFit{flex-wrap:wrap}
- #construction #hookSpec{font-size:12px;text-align:center;white-space:normal;line-height:1.4}
- #construction #railDetail{font-size:12px;margin-bottom:10px}
+ #construction #railDetail{font-size:12px;margin:4px auto 10px}
+ #doorInputs input{padding:6px}
 }
-@media(max-width:439px){
- #construction #railBar{justify-content:space-between;width:100%}
- #construction #kitRail{margin:auto}
- #construction #viewerFit{display:contents}
- #construction #viewerFit:not([hidden]) ~ #kitRail{margin:0}
- #construction #hookSpec{max-width:38vw;text-wrap:balance}
- #mountOptions #studioRail{max-width:53vw;white-space:normal;line-height:1.3}
+@media(max-width:345px){
+ #construction .padSizes button{padding:0 7px}
+ #padPreview{gap:4px}
 }
 @media(max-height:540px) and (orientation:landscape){
  body[data-view=mount] #work[data-door=yes]{bottom:calc(40% - 43px)}
@@ -810,7 +805,6 @@ body[data-view=mount][data-positioning=yes] #work[data-door=yes]{height:calc(var
  <div id="paintHint">Tap or draw to split · Hold for finishes</div>
  <div class="mount" id="mountOptions">
 <div id="studioFit" class="hookFit" hidden>
- <label>Door <input id="studioDoorT" aria-label="Door thickness in millimetres" type="number" inputmode="decimal" step=".1" min="32" max="44" placeholder="38" autocomplete="off" enterkeyhint="done"> mm</label>
  <button id="studioRail" aria-haspopup="dialog" aria-controls="construction" title="Inspect rail and pads"><span id="studioHookSpec" aria-live="polite"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
 </div><div class="mountPair" role="group" aria-label="Installation">
 <button data-install="door" aria-pressed="false" title="Door mount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18M6 21V6l10-2v18ZM12 13h2"/></svg>Door</button>
@@ -880,7 +874,7 @@ body[data-view=mount][data-positioning=yes] #work[data-door=yes]{height:calc(var
 <p>Cut files are grouped by thickness and finish. Check the hardware before drilling or cutting. Drill holes are excluded.</p>
 <p>The prototype uses a 60 × 60 mm plate with 15 mm clearance. Its center can move 22% of the board width horizontally and 28% of its height vertically from the volume center. Load testing is still required.</p>
 <p>The volume center uses panel area and thickness. The actual balance depends on material density, backing, rim and hardware. An offset rim redistributes the load, and its projection adds leverage at the wall.</p>
-<p>Bond the panels to the shaped backing. The rim attaches mechanically through the backing to a reinforcement plate. Both mounts use the same rail. Door adds two hooks with replaceable pads. Wall uses 2 mm spacers.</p>
+<p>Bond the panels to the shaped backing. The rim attaches mechanically through the backing to a reinforcement plate. Both mounts use the same rail. The door kit includes two identical hooks and three pairs of pads. The wall mount uses the upper holes and two 2 mm spacers. The lower holes stay open.</p>
 <p>Have the fabricator verify the bonds, rail, lift protection, balance, support and hardware. For display only. Do not hang from the rim or use it for play.</p>
 </details>
 </dialog>
@@ -950,12 +944,19 @@ body[data-view=mount][data-positioning=yes] #work[data-door=yes]{height:calc(var
  </div>
  <div id="railBar">
   <div class="hookFit" id="viewerFit" hidden>
-   <label>Door <input id="doorT" aria-label="Door thickness in millimetres" type="number" min="32" max="44" step=".1" inputmode="decimal" placeholder="38" autocomplete="off" enterkeyhint="done"> mm</label>
-   <output id="hookSpec" for="doorT" aria-live="polite"></output>
+   <span id="hookSpec"></span>
   </div>
   <button id="kitRail" aria-pressed="false" title="Inspect the mounting rail" aria-label="Rail close-up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H4v5m11-5h5v5M4 16v5h5m6 0h5v-5M8 15V9a1 1 0 0 1 1-1h2v3m2 4V9a1 1 0 0 1 1-1h2v3M7 15h10v2H7z"/></svg>Rail</button>
  </div>
  <canvas id="drawing" aria-label="Drag to rotate the assembly"></canvas>
+ <div id="padPreview" role="group" aria-label="Preview included pad pairs" hidden>
+  <span>Back pads</span>
+  <div class="padSizes">
+   <button id="pad2" aria-label="Preview 2 mm pads" aria-pressed="false"><i aria-hidden="true"></i>2 mm</button>
+   <button id="pad5" aria-label="Preview 5 mm pads" aria-pressed="true"><i aria-hidden="true"></i>5 mm</button>
+   <button id="pad8" aria-label="Preview 8 mm pads" aria-pressed="false"><i aria-hidden="true"></i>8 mm</button>
+  </div>
+ </div>
  <div id="railDetail" hidden aria-live="polite"></div>
  <div id="detailParts" role="group" aria-label="Inspect individual panels"></div>
  <div id="layerTools">
@@ -974,10 +975,11 @@ body[data-view=mount][data-positioning=yes] #work[data-door=yes]{height:calc(var
    <strong>Mounting study</strong>
    <p id="kitInstall"></p>
    <div id="doorInputs" hidden>
+    <label>Door (mm)<input type="number" min="35" max="43" step=".1" inputmode="decimal" id="doorT" aria-label="Door thickness in millimetres" placeholder="Optional"></label>
     <label>Top gap (mm)<input type="number" min="0" max="100" step=".1" inputmode="decimal" id="doorG" placeholder="Measure"></label>
     <label>Above door (mm)<input type="number" min="0" max="5000" step=".1" inputmode="decimal" id="doorH" placeholder="Measure"></label>
    </div>
-   <small id="fitHelp">Enter door thickness above. Measure the top gap with the door closed and lifting space with it open. The preview reserves 1 mm inside the hook and includes a 0.5 mm top liner. Excludes fire doors.</small>
+   <small id="fitHelp">Enter a thickness for a pad suggestion. Check the top gap when closed and lifting space when open. Includes a 0.5 mm top liner. Excludes fire doors.</small>
    <p id="kitChecks" aria-live="polite"></p>
    <p id="kitMass"></p><p id="kitBalance"></p>
    <small id="massInfo"></small>
@@ -2522,25 +2524,28 @@ function factoryZip(job){
 // Prototype settings, in mm. These are editable drawing limits, not load ratings.
 const mmUnit=CM/10;
 // One shared rail. The two optional return hooks fit the same outer track.
-// Prototype mm only: inset from highest point, half-spacing, nominal door.
+// Prototype mm only: inset from highest point and half-spacing.
 const SHARED_KIT=Object.freeze({rail:140,bar:26,below:46,plate:74,foot:21,depth:12});
-const HANGER=Object.freeze({inset:130,length:150,span:46,throat:38,margin:18});
-// Two fixed bends. The return pad changes, never the rail or front datum.
-// This is an illustration budget, not a tested tolerance or a load rating.
-const DOOR_SPEC=Object.freeze({min:32,max:44,standard:40,wide:46,allowance:1,liner:.5,gap:3,headroom:36});
+const HANGER=Object.freeze({inset:130,length:150,span:46,margin:18});
+// One pair of identical hooks, with three interchangeable pairs of pads.
+// This is a prototype fit window, not a tested tolerance or a load rating.
+const DOOR_SPEC=Object.freeze({min:35,max:43,hookWidth:46,pads:Object.freeze([2,5,8]),allowance:1,liner:.5,gap:3,headroom:36});
 function measuredMM(v){
  if(v==null||String(v).trim()==='')return null;
  return /^-?\d+(?:\.\d+)?$/.test(String(v).trim())&&Number.isFinite(+v)?+v:NaN
 }
-function doorSizing(value){
+function doorSizing(value,pad){
  const n=measuredMM(value),measuredDoor=Number.isFinite(n)?n:null;
- const {min,max,standard,wide,allowance}=DOOR_SPEC;
+ const {min,max,hookWidth,pads,allowance}=DOOR_SPEC;
  const doorFit=n===null?'sample':n>=min&&n<=max&&Number.isInteger(n*10)?'preview':'unsupported';
- // Out-of-range geometry is a boundary illustration only, never a cut spec.
- const throat=clamp(Math.round((measuredDoor??HANGER.throat)*10)/10,min,max);
- const hookWidth=throat<=HANGER.throat?standard:wide;
- const padThickness=+(hookWidth-throat-allowance).toFixed(1);
- return {measuredDoor,doorFit,throat,hookWidth,padThickness}
+ // Legacy door links can suggest the thickest single pair that leaves ≥1 mm.
+ // With no measurement the customer can simply preview any pair.
+ const padThickness=doorFit==='preview'
+  ?pads.findLast(p=>p+n<=hookWidth-allowance)
+  :doorFit==='sample'&&pads.includes(+pad)?+pad:pads[1];
+ const throat=hookWidth-padThickness;
+ const freeSpace=doorFit==='preview'?+(throat-n).toFixed(1):null;
+ return {measuredDoor,doorFit,throat,hookWidth,padThickness,freeSpace}
 }
 const RULES=Object.freeze({gap:15,spanX:.22,spanY:.28,minArea:900,minEdge:3,minSpan:15});
 const mountHome=()=>[0,.255];
@@ -2775,7 +2780,7 @@ function fittedMass(base,rail,feet,door,fit){
   at(-33,SHARED_KIT.rail*3*(SHARED_KIT.below-20)*aluminium);
   if(door){
    // For shared layout checks bound the upper mass independently of inputs.
-   const {hookWidth=DOOR_SPEC.wide,padThickness=7}=fit||{};
+   const {hookWidth=DOOR_SPEC.hookWidth,padThickness=DOOR_SPEC.pads.at(-1)}=fit||{};
    const perMM=2*20*2*aluminium;
    at((HANGER.length-45)/2,perMM*(HANGER.length+45));
    at(HANGER.length-6,perMM*(hookWidth+30));
@@ -2789,14 +2794,14 @@ const massAssumptions='Estimate only. Painted MDF 750, birch 680, acrylic 1180, 
 
 
 // Switching modes preserves the board, shared rail, feet and plate.
-const defaultInstall=Object.freeze({mode:'wall',thickness:'',gap:'',headroom:''});
+const defaultInstall=Object.freeze({mode:'wall',pad:'',thickness:'',gap:'',headroom:''});
 const installation={...defaultInstall};
 function mountPlan(d,settings=installation){
  const door=settings.mode==='door',info=mountData(d),mm=mmUnit;
  const top=info.bottom+info.height,base=panelBase(d,info);
  const {rail,feet}=sharedLayout(d,base.baseCenter,info);
  const {span}=HANGER,issues=[],checks=[];
- const fit=door?doorSizing(settings.thickness):null;
+ const fit=door?doorSizing(settings.thickness,settings.pad):null;
  const length=door&&rail?HANGER.length:0;
  // Inner contact is measured below the 2 mm strap centre and the top liner.
  const rise=door&&rail?rail[1]+(length-1-DOOR_SPEC.liner)*mm:top;
@@ -2805,8 +2810,8 @@ function mountPlan(d,settings=installation){
  if(door){
   if(rail&&rise<top+HANGER.margin*mm)issues.push('The board extends too close to the hook returns. Try Wall.');
   const gap=measuredMM(settings.gap),headroom=measuredMM(settings.headroom);
-  if(fit.doorFit==='unsupported')issues.push('Use a door thickness of 32–44 mm in 0.1 mm steps. Preview only. Try Wall.');
-  if(fit.doorFit==='sample'||gap===null||headroom===null)checks.push('Enter the door measurements to check clearance.');
+  if(fit.doorFit==='unsupported')issues.push('Door preview covers 35–43 mm in 0.1 mm steps. Check the size or try Wall.');
+  if(fit.doorFit==='sample'||gap===null||headroom===null)checks.push('Check door thickness, top gap and lifting space before fitting.');
   if((gap!==null&&!(gap>=0&&gap<=100))||(headroom!==null&&!(headroom>=0&&headroom<=5000)))issues.push('Invalid measurement. Check the door dimensions.');
   if(gap!==null&&gap>=0&&gap<DOOR_SPEC.gap)issues.push('Top gap below the proposed 3 mm allowance including the top liner. Try Wall.');
   if(headroom!==null&&headroom>=0&&headroom<DOOR_SPEC.headroom)issues.push('Under 36 mm of lifting space for the return hooks. Try Wall.');
@@ -2875,11 +2880,10 @@ function makeJob(d){
  const job={outline:perimeter.map(xy),pieces,mount,centroid:xy(info.center)};
  const study=mountPlan(d);
  if(study.door){
-  const {thickness,gap,headroom}=installation;
-  const candidate=study.doorFit==='preview'&&!study.issues.length;
-  job.install={mode:'door',hooks:2,thickness,gap,headroom,doorFit:study.doorFit,
-   hookWidth:candidate?study.hookWidth:null,padThickness:candidate?study.padThickness:null,
-   allowance:DOOR_SPEC.allowance,topLiner:DOOR_SPEC.liner,locksPerHook:2,hookLength:HANGER.length}
+  const {hookWidth,pads,min,max,liner}=DOOR_SPEC;
+  job.install={mode:'door',sku:'DOOR-46',hooks:2,hookWidth,hookLength:HANGER.length,
+   locksPerHook:2,topLiner:liner,doorRange:[min,max],
+   includedPads:pads.map(thickness=>({thickness,quantity:2})),installedPairs:1}
  }
  let code=2166136261;
  // Keep past all-painted order IDs stable, while distinguishing the two
@@ -2889,16 +2893,24 @@ function makeJob(d){
  // Wall orders retain their historic geometry ID. Keep these fixed study
  // details outside the hash, and keep all fixing data out of the cut paths.
  if(!study.door)job.install={mode:'wall',wallSpacerThickness:2};
+ else{
+  // Preview choices do not change the parts list or the order ID.
+  const {thickness,gap,headroom}=installation;
+  job.install.preview={thickness,gap,headroom,doorFit:study.doorFit,
+   padThickness:study.issues.length?null:study.padThickness,
+   freeSpace:study.issues.length?null:study.freeSpace}
+ }
  Object.assign(job.install,{units:'mm',purpose:'Concept only. Review required before fabrication.',
   railWidth:SHARED_KIT.rail,railBelowDatum:SHARED_KIT.below,issues:study.issues,checks:study.checks});
  const mmText=v=>measuredMM(v)===null?'未填':Number.isFinite(measuredMM(v))?+v+' mm':'待確認';
  job.study=[study.door?'門掛 · 共用掛軌加兩支回折鉤':'壁掛 · 共用互扣掛軌',
  ...(study.door?[
   '每支回折鉤長度參考 '+HANGER.length+' mm，兩個平頭壓鉚螺柱，內側以防鬆螺帽固定。鎖點與防抬脫結構待驗證。',
-  job.install.hookWidth===null?'缺少有效門厚或安裝條件不符，示意鉤型與背墊不得用於備料。':
-   '掛鉤金屬內寬 '+study.hookWidth+' mm，門背墊厚 '+study.padThickness+' mm，試留 1 mm 裝配餘量，頂墊 0.5 mm。僅供打樣評估。',
-  '門厚 '+mmText(job.install.thickness)+'，門頂縫 '+mmText(job.install.gap)+'，提掛淨空 '+mmText(job.install.headroom)
- ]:['外軌後設 2 mm 硬墊片，牆面錨固與防抬脫結構待驗證。']),
+  '門掛套件 '+job.install.sku+'，兩支鉤內寬均為 '+study.hookWidth+' mm，頂墊 '+DOOR_SPEC.liner+' mm。試配門厚 '+DOOR_SPEC.min+'–'+DOOR_SPEC.max+' mm，待實測。',
+  '隨附 '+DOOR_SPEC.pads.join('、')+' mm 門背墊各兩片，共六片。左右各用一片相同厚度的背墊，勿疊加。預覽選擇不影響備料。',
+  study.issues.length?'安裝條件待複核，暫無試配建議。':'示意背墊 '+study.padThickness+' mm'+(study.freeSpace===null?'。':'，試算餘量 '+study.freeSpace+' mm。'),
+  '門厚 '+mmText(installation.thickness)+'，門頂縫 '+mmText(installation.gap)+'，提掛淨空 '+mmText(installation.headroom)
+ ]:['上排兩孔示意牆面固定件，外軌後各有 2 mm 硬墊片。下排為門掛專用，壁掛留空。牆面錨固與防抬脫結構待驗證。']),
  '共用軌寬 140 mm，下緣至基準線 46 mm。僅供概念核對，不得作為鑽孔或安裝依據。',
  '總重估算 '+study.kg.toFixed(2)+' kg · 重心投影 '+xy(study.center).map(v=>v.toFixed(1)).join(', ')+' mm（正面外包框左下為原點）',
  ...study.issues,...study.checks,study.assumptions].join('\r\n');
@@ -3009,7 +3021,7 @@ const Exploded=(()=>{
   }
   // The shoulder of the interlock is unchanged. Extend the removable
   // flange below it so the fasteners sit outside the engagement channel.
-  const hooks=[],hookPads=[],hookStuds=[],hookNuts=[],wallSpacers=[],wallAnchors=[];
+  const hooks=[],hookPads=[],hookStuds=[],hookNuts=[],wallSpacers=[],wallAnchors=[],railBores=[];
   const contact=21.35,flange=-16.35,rows=[-27,-39];
   if(rail){
    const [u,v]=rail;
@@ -3036,14 +3048,16 @@ const Exploded=(()=>{
      pierced(core,polygon(4.6,6),[[0,0,1.9]],1,5.1);
      const anchor=mesh(wall,core,light,u+x,v+y,flange*mm);
      wallSpacers.push(spacer);wallAnchors.push(anchor);
+     // Projection pins on the rail face, left then right, upper then lower.
+     // The lower hole is still present when the door hooks are removed.
      const seat=group(track,x,y,flange*mm);
+     railBores.push(seat,group(track,x,rows[1]*mm,flange*mm));
      links.push([seat,spacer],[seat,anchor]);
      continue
     }
     const arm=group(wall,u+x,v,0);
     hooks.push(arm);
-    // The front bearing face never moves. Only the horizontal return and
-    // the replaceable pad change when the door thickness is edited.
+    // Fixed metal profile and front datum. Only the removable rear pads vary.
     const g=new T.Geometry(),L=plan.length,front=contact-1,back=contact+plan.hookWidth+1;
     const sections=[[-20,front,0]];
     for(let i=0;i<=12;i++){
@@ -3089,6 +3103,7 @@ const Exploded=(()=>{
      open(recess,polygon(3.65,24),4.65,5.15);
      open(metallic,polygon(3.3,24),5.15,6.05);
      const seat=group(track,x,y,flange*mm);
+     railBores.push(seat);
      links.push([seat,stud],[seat,nut])
     }
    }
@@ -3138,7 +3153,7 @@ const Exploded=(()=>{
    wallAnchors.forEach(o=>o.position.z=(flange+56*u)*mm);
    for(const o of face.children)if(o.material)o.material.mount=u>.04?[100,100]:d.mount
   };
-  return {plan,hooks,hookPads,hookStuds,hookNuts,wallSpacers,wallAnchors,root,scene,front,face,rim,carrier,fittings,wall,backZ:zBack,wallDepth:-zBack+contact*mm,spread,links,pins,rail,feet,host:mountIndex(d),d}
+  return {plan,hooks,hookPads,hookStuds,hookNuts,wallSpacers,wallAnchors,railBores,root,scene,front,face,rim,carrier,fittings,wall,backZ:zBack,wallDepth:-zBack+contact*mm,spread,links,pins,rail,feet,host:mountIndex(d),d}
  }
  // Fit in camera space. Long focal length avoids exaggerated scale in the
  // exploded state, and preserves side thickness when the user rotates.
@@ -3202,30 +3217,28 @@ const Exploded=(()=>{
 })();
 
 // Mount choice shared by editor, drawing, final orbit, in-room view and exports.
+const doorRange=DOOR_SPEC.min+'–'+DOOR_SPEC.max+' mm doors';
 function hookSummary(plan){
- if(plan.doorFit==='unsupported'){
-  return plan.measuredDoor!==null&&plan.measuredDoor>=DOOR_SPEC.min&&plan.measuredDoor<=DOOR_SPEC.max
-   ?'Enter 0.1 mm steps':'Outside 32–44 mm · Try Wall'
- }
- return (plan.doorFit==='sample'?'Example · ':'')+plan.hookWidth+' mm hook · '+plan.padThickness+' mm pad'
+ if(plan.doorFit==='unsupported')return 'Outside preview range · Check the measurement or try Wall';
+ return plan.hookWidth+' mm hooks · '+plan.padThickness+' mm pads shown'
 }
-function updateThickness(plan,studio){
+function updateKit(plan,studio){
  const el=id=>document.getElementById(id);
- const row=el(studio?'studioFit':'viewerFit'),field=el(studio?'studioDoorT':'doorT');
- row.hidden=!plan.door;
+ el(studio?'studioFit':'viewerFit').hidden=!plan.door;
  if(studio)el('work').dataset.door=plan.door?'yes':'no';
  if(!plan.door)return;
- // Do not replace the value under a caret, especially during decimal input.
+ el(studio?'studioHookSpec':'hookSpec').textContent='Prototype · '+doorRange+(studio?' · 3 pad pairs':'');
+ if(studio)return;
+ const field=el('doorT');
  if(field!==document.activeElement&&field.value!==installation.thickness)field.value=installation.thickness;
- row.dataset.fit=plan.doorFit;
  field.setAttribute('aria-invalid',String(plan.doorFit==='unsupported'));
- el(studio?'studioHookSpec':'hookSpec').textContent=hookSummary(plan)
+ for(const size of DOOR_SPEC.pads)el('pad'+size).setAttribute('aria-pressed',String(size===plan.padThickness))
 }
 function syncInstall(plan){
  for(const el of document.querySelectorAll('[data-install]'))
   el.setAttribute('aria-pressed',el.dataset.install===installation.mode?'true':'false');
  if(plan){
-  updateThickness(plan,true);
+  updateKit(plan,true);
   const enter=document.getElementById('mountStudy');
   enter.textContent=(plan.issues.length?'Review':'3D')+' · '+plan.kg.toFixed(2)+' kg';
   enter.dataset.check=plan.issues.length?'review':'ok'
@@ -3252,7 +3265,7 @@ function drawReview(plan,d){
  const {door,rail,feet,info,issues,checks,kg,dx,pieces}=plan;
  const delta=dx===null?'No support':Math.abs(dx)<.5?'Centered':Math.round(Math.abs(dx))+' mm '+(dx<0?'left':'right');
  const value=(name,v)=>el(name).textContent=v;
- updateThickness(plan,false);
+ updateKit(plan,false);
  el('legendHooks').hidden=!door||!rail;
  value('kitSummary',(issues.length?'Review layout':'Fit & balance')+'  ·  '+kg.toFixed(2)+' kg est.');
  el('kitSummary').dataset.check=issues.length?'review':'ok';
@@ -3263,8 +3276,9 @@ function drawReview(plan,d){
  const balance=share!==null&&share>=0&&share<=100?' · Left / right ≈ '+(100-share)+'% / '+share+'% (static)':'';
  value('kitBalance','Estimated center from rail midpoint, front view · '+delta+(rail?' · '+Math.abs(Math.round(asMillimeters(plan.center[1]-rail[1])))+' mm '+(plan.center[1]>rail[1]?'above':'below'):'')+balance);
  value('kitInstall',!rail?'No room for the shared rail.':door?
-  (plan.doorFit==='unsupported'?'Reference geometry only.':hookSummary(plan))+' · 2 hooks, 2 flush studs and locknuts per hook.':
-  '140 mm interlocking rail · Two 2 mm spacers and wall anchors.');
+  (plan.doorFit==='preview'?'Suggested pair · '+plan.padThickness+' mm. ':plan.doorFit==='unsupported'?'Check the door size. ':'')+
+  'Two identical 46 mm hooks. Includes 2, 5 and 8 mm pad pairs. Use one matching pair at a time.':
+  'Upper holes · Wall screws with 2 mm spacers. Lower holes · Door hooks only.');
  el('doorInputs').hidden=el('fitHelp').hidden=!door;
  el('kitIssue').textContent=issues[0]||'';
  el('kitIssue').hidden=!issues.length;
@@ -3319,10 +3333,32 @@ const showConstruction=(()=>{
  function inspectRail(options){
   const {front,carrier,fittings}=model;
   const inRail=o=>{while(o&&o!==model.wall)o=o.parent;return !!o};
-  const closeup={...model,links:model.links.filter(([a,b])=>inRail(a)&&inRail(b))};
+  const closeup={...model,pins:model.railBores,links:model.links.filter(([a,b])=>inRail(a)&&inRail(b))};
   front.visible=carrier.visible=fittings.visible=false;
-  try{Exploded.render(r,closeup,...state,{...options,width:.9,height:.85,hookLift:0})}
+  try{
+   const door=model.plan.door;
+   const pins=Exploded.render(r,closeup,...state,{...options,width:door?.90:.82,height:door?.85:.64,hookLift:0});
+   if(!door)markWallHoles(pins)
+  }
   finally{front.visible=carrier.visible=fittings.visible=true}
+ }
+ // Attach callouts to the actual outer rail, even as the fasteners separate.
+ function markWallHoles(pins){
+  if(pins.length!==4||Math.cos(state[0])<.38||Math.abs(state[1])>.80)return;
+  const c=r.ctx,w=canvas.clientWidth,h=canvas.clientHeight;
+  const sx=r.w/w,sy=r.h/h;
+  c.save();c.scale(sx,sy);c.textAlign='center';c.textBaseline='middle';
+  c.font='600 12px "Helvetica Neue", Arial, sans-serif';
+  for(const [index,sign,text,color] of [[0,-1,'Wall screws','#233fcd'],[3,1,'Door only','#353e4d']]){
+   const [px,py]=pins[index],x=px/sx,y=py/sy;
+   const tx=clamp(x+sign*35,55,w-55),ty=sign<0?17:h-17;
+   c.strokeStyle=color;c.lineWidth=1.25;
+   c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty-sign*12);c.stroke();
+   c.beginPath();c.arc(x,y,3.8,0,tau);c.fillStyle=color;c.fill();
+   c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();
+   c.fillText(text,tx,ty)
+  }
+  c.restore()
  }
  let r,model,saved,state=looks[0].slice(),touch,animation=0,active=false,which=0;
  function draw(hookLift=0){
@@ -3377,13 +3413,16 @@ const showConstruction=(()=>{
   get('kitRail').disabled=!model.rail;
   get('kitRail').setAttribute('aria-pressed',String(railOnly));
   get('railDetail').hidden=!railOnly;
-  get('railDetail').textContent=model.plan.door?'2 hooks  /  4 flush studs  /  4 locknuts  /  2 back pads':'140 mm outer rail  /  2 mm spacers  /  Wall anchors';
+  get('padPreview').hidden=!railOnly||!model.plan.door;
+  get('railDetail').textContent=model.plan.door?'All three pairs included · Preview one pair at a time':'Upper holes · Wall screws + 2 mm spacers   /   Lower holes · Unused';
   const hint=selectedPanel>=0?'Drag to inspect the edges.':which===3?'Drag to check the depth.':which===1?'Left and right appear reversed from the back.':which===0?'Drag to rotate. Slide to separate the parts.':'Drag to see the side.';
   const n=d.tiles.length;
   get('kitNote').textContent=railOnly?'Drag to rotate. Slide to separate the hardware.':n+(n===1?' panel':' panels')+' · Rim on '+pieceName(model.host)+'. '+hint;
-  get('railNote').textContent=!model.rail?'':model.plan.door?'The studs sit flush against the door. Locknuts face the board.':'Two 2 mm spacers align the rail with the lower pads.';
+  get('railNote').textContent=!model.rail?'':model.plan.door?
+   'Each 46 mm hook uses both holes. Two flush studs and locknuts hold it to the rail.':
+   'The lower holes are for door hooks only. Wall fasteners are shown up to the wall surface.';
   drawReview(model.plan,d);
-  get('kitWarn').textContent=(!model.rail||!model.feet?'Some fittings need a different layout to fit this shape. ':'')+'Concept only. Hole positions, joints and load capacity are unverified. Do not use for drilling or installation.';
+  get('kitWarn').textContent=(!model.rail||!model.feet?'Some fittings need a different layout to fit this shape. ':'')+'Prototype preview. Hole positions, joints and load capacity are unverified. Do not use for drilling or installation.';
   cameras.forEach((id,i)=>get(id).setAttribute('aria-pressed',!railOnly&&selectedPanel<0&&i===which))
  }
  // Thumbnail buttons use the same cut lines and paint as the large model.
@@ -3506,21 +3545,28 @@ const showConstruction=(()=>{
   syncInstall();
   pendingUpdate=true
  };
- // Thickness is shared with the studio. Gap and lift are checks only.
+ // A pad preview changes only the installed pair. Every door kit ships all three.
+ function refreshPads(){
+  const next=Exploded.build(model.d);
+  animation++;touch=null;
+  dispose(model.root);model=next;
+  label();draw();pendingUpdate=true
+ }
+ for(const size of DOOR_SPEC.pads)get('pad'+size).onclick=()=>{
+  if(!active||!model.plan.door)return;
+  installation.thickness='';installation.pad=size;
+  get('doorT').value='';
+  refreshPads()
+ };
  function measure(e,field){
   const input=e.target;
   installation[field]=input.validity?.badInput?'invalid':input.value;
-  if(!active){installChange();return}
   if(field==='thickness'){
-   const next=Exploded.build(model.d);
-   animation++;touch=null;
-   dispose(model.root);model=next;
-   label();draw()
-  }else{model.plan=mountPlan(model.d);label()}
-  pendingUpdate=true
+   installation.pad='';
+   refreshPads()
+  }else{model.plan=mountPlan(model.d);label();pendingUpdate=true}
  }
  const fields=[['doorT','thickness'],['doorG','gap'],['doorH','headroom']];
- if(!standalone)fields.push(['studioDoorT','thickness']);
  for(const [id,field] of fields){
   const input=get(id);
   input.oninput=e=>measure(e,field);
@@ -6886,10 +6932,10 @@ function outputPreview(refresh=false){
  const delta=(n,a,b)=>Math.abs(n)<mmUnit*.05?'0 mm':(n<0?a:b)+num(Math.abs(n))+' mm';
  const fitStudy=mountPlan(draft);
  const specs=[
- 'Installation    '+(fitStudy.door?'Door · 2 hooks / 4 flush studs':'Wall · Shared rail / 2 mm spacers'),
- ...(fitStudy.door?['Door study    '+(fitStudy.measuredDoor!==null?fitStudy.measuredDoor+' mm · ':'')+hookSummary(fitStudy),
+ 'Installation    '+(fitStudy.door?'Door · Two 46 mm hooks / 4 flush studs':'Wall · Upper holes / 2 mm spacers'),
+ ...(fitStudy.door?['Included    2, 5 and 8 mm pad pairs · '+doorRange,'Door study    '+(fitStudy.measuredDoor!==null?fitStudy.measuredDoor+' mm · ':'')+hookSummary(fitStudy),
  'Clearance    '+(installation.gap||'—')+' mm top gap / '+(installation.headroom||'—')+' mm lift',
- 'Sizing preview only · verify before fabrication']:[]),
+ 'Prototype preview only · verify before fabrication']:[]),
  'Estimated weight    '+fitStudy.kg.toFixed(2)+' kg',
  ...fitStudy.issues,
  'Board    '+num(info.width)+' × '+num(info.height)+' mm',
@@ -6935,8 +6981,9 @@ document.body.dataset.ready='true';requestAnimationFrame(tick);
  const params=new URLSearchParams(location.search),startMount=params.get('assembly');
  if(!location.hash&&['door','wall'].includes(startMount)){
   installation.mode=startMount;
-  const thickness=params.get('thickness');
+  const thickness=params.get('thickness'),pad=Number(params.get('pad'));
   if(startMount==='door'&&/^\d{1,3}(?:\.\d)?$/.test(thickness))installation.thickness=thickness;
+  else if(startMount==='door'&&DOOR_SPEC.pads.includes(pad))installation.pad=pad;
   draft=Exploded.sample(0);part=0;undoStack=[];
   changeStep('mount');showConstruction(draft,params.get('view')==='rail')
  }
