@@ -3036,7 +3036,7 @@ function drawReview(plan,d){
  const el=id=>document.getElementById(id);
  const {door,rail,feet,info,issues,checks,kg,dx,pieces}=plan;
  const pairs=pieces.length-plan.missing;
- 
+
  const delta=dx===null?'No support':Math.abs(dx)<.5?'Centered':Math.round(Math.abs(dx))+' mm '+(dx<0?'left':'right');
  const value=(name,v)=>el(name).textContent=v;
  value('legendA',door?'Hook arms':'Wall rail');
@@ -4019,10 +4019,11 @@ function gameCourt(){
  // One projection across all silhouettes. A 4.9 × 3.402 reference
  // determines the framing without rescaling with every morph.
  const pitch=.046,c=cos(pitch),s=sin(pitch),focal=10/scale;
- // At the usual release point the rim is about 15% closer. Keep the
- // ball's reach and the eye height independent of the board framing.
+ // Move portrait players in without resizing the ball under the thumb.
+ // Ease in the closer framing as the playing area becomes narrower.
+ const phone=Math.max(ease((1.04-W/H)/.36),ease((550-H)/130));
  const eye=1.65,pixelsPerMetre=.19*H,distance=focal/pixelsPerMetre;
- const metre=Math.min(.278*W/4.9,.19*H/3.402)/pixelsPerMetre;
+ const metre=Math.min(mix(.278,.38,phone)*W/4.9,mix(.19,.23,phone)*H/3.402)/pixelsPerMetre;
  const bottom=2.23-.255*metre;
  const t=((bottom-eye)*c+s*distance)/metre;
  const D=(distance*c-s*(bottom-eye))/metre,unit=focal/D;
@@ -4034,13 +4035,16 @@ function gameCourt(){
  const rim=screen(g.goal),baseY=.76*H;
  const dia=.14*Math.min(W,H),depth=2*g.radius*focal/dia;
  function launch(dx,dy){
- const i=clamp(dx,-W*.5+dia*.6,W*.5-dia*.6),j=baseY-clamp(dy,-.04*H,.245*H);
+ const i=clamp(dx,-W*.5+dia*.6,W*.5-dia*.6);
+ const rise=clamp(dy/H,-.04,.54);
+ // Continue to lift gently as the player fine-tunes a stronger shot.
+ const j=baseY-H*(rise<=.21?rise:.21+.038*Math.tanh((rise-.21)/.038));
  // Inverse project at the player's reach. The ball stays under the finger.
  const Y=(H/2-j)*depth/focal-t,Z=D-depth;
  return [i*depth/focal,c*Y+s*Z,c*Z-s*Y]
  }
  const floor=-bottom/metre+g.radius;
- g.frame={floor,w:W,h:H,unit,x:0,t,pitch,screen,rim,launch,baseY,pose,metre};
+ g.frame={floor,w:W,h:H,unit,x:0,t,pitch,screen,rim,launch,depth,baseY,pose,metre,phone};
  if(g.aim){
  const {dx,dy}=g.aim.path;
  g.aim.path=gameArc(dx,dy)
@@ -4049,16 +4053,24 @@ function gameCourt(){
 }
 function gameArc(dx,dy){
  const f=game.frame,p=f.launch(dx,dy),travel=clamp(dy/H,0,.54)-.27;
- const force=(.65*travel+.025*Math.tanh(travel/.07))*(f.unit/H/.05);
- // Set one virtual throwing speed per view at a neutral 42° elevation.
+ // More travel near the middle gives fine control without a snap-to-rim
+ // zone. Keep full range for deliberate short throws and bank shots.
+ const fine=travel*(.48+.45*ease(Math.abs(travel)/.15));
+ const force=fine*(f.unit/H/.05);
+ // The shorter portrait throw needs a higher arc to clear the front tube.
  // No reference to the target, score or current rim location during flight.
  const neutral=f.launch(0,.27*H),gravity=9.81/f.metre;
  const distance=neutral[2]-HOOP.reach*mmUnit;
- const speed=distance*Math.sqrt(gravity/(2*(distance*.91-(.255-neutral[1]))));
- const thrust=speed*(1+1.7*force);
- const upward=speed*.91*(1+.76*Math.min(.045,force));
- const heading=Math.atan(dx/f.pose.focal);
- const v=[sin(heading)*thrust,upward,-cos(heading)*thrust];
+ // Cap the flattening of the descent on short, wide courts.
+ const slope=Math.max(mix(1.065,1.235,f.phone),.82+2*(.255-neutral[1])/distance);
+ const speed=distance*Math.sqrt(gravity/(2*(distance*slope-(.255-neutral[1]))));
+ const thrust=speed*(1+1.32*force);
+ const upward=speed*slope*(1+.76*Math.min(.045,force)+.55*Math.max(0,force-.045));
+ // Decouple steering from range. Solve for the sideways velocity that
+ // preserves the finger's screen X at ring depth, accounting for pitch.
+ const time=(p[2]-game.goal[2])/thrust;
+ const lateral=p[0]/f.depth*(cos(f.pitch)*thrust-sin(f.pitch)*(upward-.5*gravity*time));
+ const v=[lateral,upward,-thrust];
  return {p,v,gravity,dx,dy,age:0,scored:false,through:false}
 }
 function gameDown(e){
@@ -4076,13 +4088,18 @@ function gameMove(e){
 }
 function gameUp(e){
  if(!game?.aim||game.aim.id!==e.pointerId)return;
- gameMove(e);
+ // Lifting a thumb can move its reported center a few CSS pixels. Keep
+ // the displayed shot for a tiny release wobble, but allow a fast flick
+ // with no intermediate move events and respect a drag back to cancel.
+ const {x,y,path:last}=game.aim;
+ if(e.pointerType!=='touch'||last.dy<=H*.04||y-e.clientY<=H*.04||
+    Math.hypot(e.clientX-x-last.dx,y-e.clientY-last.dy)>5)gameMove(e);
  const path=game.aim.path;
  if(path.dy>H*.04)gameThrow(path);
  else gameCancel()
 }
-function gameCancel(){
- if(!game||game.shot)return;
+function gameCancel(e){
+ if(!game||game.shot||e&&game.aim?.id!==e.pointerId)return;
  game.aim=null;game.paint=true;
  shotControl('ready','Swipe up to shoot or tap to aim')
 }
@@ -4123,7 +4140,8 @@ $('replayShot').onkeydown=e=>{
  if(!move)return;
  e.preventDefault();
  const {dx,dy}=game.aim?.path||{dx:0,dy:.12*H};
- gameKeyboard(dx+move[0]*Math.min(W,H)*.008,dy+move[1]*H*.015)
+ const step=e.shiftKey?.003:.01;
+ gameKeyboard(dx+move[0]*Math.min(W,H)*step*.7,dy+move[1]*H*step)
 };
 // Resolve sphere contacts along the surface normal, retaining tangential
 // velocity. Distances to the three tilted tubes are evaluated independently.
@@ -4186,22 +4204,46 @@ function gameStep(dt){
  shotControl('again','Shoot again')
  }
 }
+// Project the unimpeded ball center at the depth of the actual hoop.
+// The marker follows both power and direction. Collisions and scoring stay
+// entirely in gameStep, including rim bounces and bank shots.
+function aimPoint(g,a){
+ const t=(g.goal[2]-a.p[2])/a.v[2];
+ return [a.p[0]+a.v[0]*t,a.p[1]+a.v[1]*t-.5*a.gravity*t*t,g.goal[2]]
+}
 function gameGuide(ctx,g){
  const a=g.aim?.path,f=g.frame;
- if(a&&a.dy>H*.03){
- ctx.save();
- ctx.lineWidth=1.4;ctx.fillStyle=ctx.strokeStyle='#2436f1';
- ctx.shadowColor='#ffffffdd';ctx.shadowBlur=4;
- const [sx,sy,sz]=f.screen(a.p);
- let px=sx,py=sy;
- for(let i=1;i<=18;i++){
- const t=.15*i/18;
- const [x,y]=f.screen(a.p.map((n,j)=>n+t*a.v[j]-(j===1?.5*a.gravity*t*t:0)));
- if(y>py)break;
- if(Math.hypot(x-px,y-py)<11||Math.hypot(x-sx,y-sy)<g.radius*sz+6)continue;
- ctx.beginPath();ctx.arc(x,y,1.55,0,tau);ctx.fill();px=x;py=y
- }
- ctx.restore()
+ if(a&&a.dy>H*.04){
+  const point=aimPoint(g,a),[sx,sy,sz]=f.screen(a.p);
+  // The hoop is still pulling back on a quick first swipe. Anchor both
+  // marks to its current transform so the sights never precede the model.
+  const project=p=>g.enter===1?f.screen(p):screenPoint(p,p[2]);
+  const [x,y]=project(point),[rx,ry]=project(g.goal);
+  const r=clamp(f.rim[2]*(g.ringRadius-g.wire-g.radius)*.36,6,9);
+  const gap=g.radius*sz+8;
+  const end=Math.max(ry,y)+r+8;
+  ctx.save();
+  ctx.fillStyle='#233cf4';
+  // A short dotted trail shows the launch direction without obscuring the
+  // opening or tracing a second line back down through the same pixels.
+  let prev=sy;
+  for(let i=1;i<=24;i++){
+   const t=.14*i/24;
+   const [u,v]=f.screen([a.p[0]+t*a.v[0],a.p[1]+t*a.v[1]-.5*a.gravity*t*t,a.p[2]+t*a.v[2]]);
+   if(v<=end||v>prev)break;
+   if(prev-v<10||sy-v<gap)continue;
+   ctx.globalAlpha=.85-.6*i/24;
+   ctx.beginPath();ctx.arc(u,v,1.6,0,tau);ctx.fill();prev=v
+  }
+  ctx.globalAlpha=1;
+  if(Math.hypot(x-sx,y-sy)>gap){
+   ctx.lineWidth=3.6;ctx.strokeStyle='#fff';
+   ctx.beginPath();ctx.arc(rx,ry,r,0,tau);ctx.stroke();
+   ctx.lineWidth=1.65;ctx.strokeStyle='#233cf4';ctx.stroke();
+   ctx.beginPath();ctx.arc(x,y,3.25,0,tau);
+   ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fill()
+  }
+  ctx.restore()
  }
  if(g.shot?.scored){
  const elapsed=g.shot.age-g.shot.at;
@@ -6169,7 +6211,7 @@ function canvasUp(e){
  }
 }
 function canvasCancel(e){
- if(mode==='game'){gameCancel();return}
+ if(mode==='game'){gameCancel(e);return}
  inspect.cancel(e);clearGesture();hideWheel()
 }
 canvas.onpointerdown=canvasDown;canvas.onpointermove=canvasMove;
